@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 
 const homepage = 'https://100bcards.com/';
-const upstreamHash = 'f1f23f09e896827edbe0f6c487dee24bbeb2b27ff33d8fae70dc4fd04f7c570f';
+const upstreamHash = '9aba76c6c0218c3e2f47db7c8526cacf0100c5b3c894da7aacf39f43f8f393e7';
 const asset = name => new URL(`../${name}`, import.meta.url);
 
 // Each hunk must match exactly once and in order. Never run a partially patched page.
@@ -85,7 +85,10 @@ let upstream;
 if (snapshot) {
   upstream = await readFile(snapshot, 'utf8');
 } else {
-  const response = await fetch(homepage, { signal: AbortSignal.timeout(15000) });
+  const response = await fetch(homepage, {
+    headers: { Accept: 'text/html' },
+    signal: AbortSignal.timeout(15000),
+  });
   if (!response.ok) throw new Error(`Homepage returned HTTP ${response.status}`);
   upstream = await response.text();
 }
@@ -111,7 +114,7 @@ applyPatches(upstream, hunks);
 const script = `// ==UserScript==
 // @name         Human Gacha for 100bcards.com
 // @namespace    https://github.com/azumia-azu/human-gacha
-// @version      1.0.1
+// @version      1.0.2
 // @description  Adds the Human Gacha skill tree and save transfer to 100bcards.com.
 // @match        https://100bcards.com/*
 // @run-at       document-start
