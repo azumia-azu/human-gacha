@@ -293,6 +293,27 @@
   font-weight: 750;
 }
 
+.market-bar:has(#shelfRefresh:not([hidden])) {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+#shelfRefresh {
+  width: auto;
+  min-height: 44px;
+  padding: 0 14px;
+  letter-spacing: normal;
+  text-indent: 0;
+}
+
+#shelfRefresh[hidden] {
+  display: none;
+}
+
+#shelfRefresh:disabled {
+  opacity: .65;
+}
+
 body[data-screen="pack"] #frame {
   max-width: 760px;
 }
