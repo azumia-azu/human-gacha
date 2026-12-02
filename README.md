@@ -10,6 +10,8 @@ Human Gacha 在 [100bcards.com 首页](https://100bcards.com/) 增加技能树�
 2. 从项目首页点击「安装脚本」并在油猴确认。也可以在油猴面板新建脚本，用 [`human-gacha.user.js`](human-gacha.user.js) 的全部内容替换模板并保存。
 3. 打开或刷新 [100bcards.com](https://100bcards.com/)。底栏会显示「存档」，开过首包后，等级条旁会显示「技能」。
 
+iOS Safari 可使用 Userscripts 扩展。将完整的 `human-gacha.user.js` 文件放进 Userscripts 选定的脚本目录，在 Safari 中启用扩展并允许它访问 `100bcards.com`，然后重新加载首页。底栏出现「存档」就说明脚本已加载。
+
 脚本启动时会读取原站首页并应用补丁。如果原站更新导致补丁无法匹配，页面会自动回到原版。也可以在油猴面板停用脚本后刷新。切回原版前，请先导出备份，原版重新保存时会丢弃技能等级等扩展字段。
 
 ## 存档备份
