@@ -1233,6 +1233,32 @@ html.tab-layout #frame>main>section:not(#homeView){flex-shrink:0;padding-top:12p
 .shared-dock .gift-button[hidden]{display:none!important}
 @media(max-width:360px){.shared-dock .home-foot{gap:3px}.shared-dock .home-foot .foot-left{gap:4px}.shared-dock .lang-button:not(.gift-button){max-width:84px}.shared-dock .gift-button{padding:0 6px 0 4px;font-size:11px}.shared-dock .entry{gap:3px;padding:0 3px}.shared-dock .entry-icon,.shared-dock .entry-icon svg{width:18px;height:18px}}
 
+#saveButton{min-height:44px;flex:none;letter-spacing:0}
+#dialog:has(.save-transfer){width:min(calc(100% - 24px),460px);max-height:calc(100dvh - 24px)}
+.save-transfer{font-size:14px;line-height:1.5}
+.save-transfer section+section{margin-top:18px;padding-top:16px;border-top:1px solid #d7c5a9}
+.save-transfer h3,.save-transfer label{display:block;margin:0 0 8px;font-size:15px;font-weight:750;color:var(--ink)}
+.save-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.save-transfer button{
+  min-height:44px;padding:7px 10px;border:1px solid #947b55;border-radius:10px;
+  color:#694514;background:#fffaf0;font:inherit;font-weight:700;cursor:pointer;
+}
+.save-transfer button:hover{background:#f4e7cc}
+.save-transfer button:active{box-shadow:inset 0 1px 3px #30241455}
+.save-transfer button.save-primary{color:#fffaf0;background:#694514;border-color:#694514}
+.save-transfer button.save-primary:hover{background:#54360f}
+.save-transfer button[type="submit"]{width:100%;margin-top:10px}
+.save-transfer textarea{
+  display:block;width:100%;min-height:88px;margin-top:10px;padding:8px 10px;resize:vertical;
+  color:var(--ink);background:#fffdf8;border:1px solid #947b55;border-radius:10px;font:inherit;font-size:16px;
+}
+.save-transfer [hidden]{display:none}
+.save-transfer textarea:focus-visible,.save-transfer button:focus-visible,#saveButton:focus-visible{outline:2px solid #694514;outline-offset:2px}
+.save-transfer textarea::placeholder{color:#625549}
+.save-transfer [role="status"]:empty{display:none}
+.save-transfer [role="status"]{color:#694514}
+.save-transfer .save-confirm .save-actions{margin-top:16px}
+
 </style>
 
 <link rel="stylesheet" href="skills.css">
@@ -1340,7 +1366,7 @@ html.tab-layout #frame>main>section:not(#homeView){flex-shrink:0;padding-top:12p
       <button type="button" class="entry" id="trophyButton"><span class="entry-icon" data-entry="trophy"></span><span>奖杯</span></button>
       <button type="button" class="entry" id="marketButton"><span class="entry-icon" data-entry="market"></span><span>市场</span></button>
     </nav>
-    <div class="home-foot"><div class="foot-left"><button type="button" class="about-button" id="aboutButton" aria-label="About"></button><button type="button" class="lang-button" id="langButton" aria-label="语言"></button></div><p class="counter" id="homeCount"></p><button type="button" class="lang-button gift-button" id="giftButton" aria-label="礼物"><span class="gift-color-icon" data-entry="gift"></span><span>礼物</span></button></div>
+    <div class="home-foot"><div class="foot-left"><button type="button" class="about-button" id="aboutButton" aria-label="About"></button><button type="button" class="lang-button" id="langButton" aria-label="语言"></button><button type="button" class="lang-button" id="saveButton" aria-haspopup="dialog">存档</button></div><p class="counter" id="homeCount"></p><button type="button" class="lang-button gift-button" id="giftButton" aria-label="礼物"><span class="gift-color-icon" data-entry="gift"></span><span>礼物</span></button></div>
   </footer>
 </div>
 <div class="flash" id="flash" aria-hidden="true"></div>
@@ -1349,7 +1375,7 @@ html.tab-layout #frame>main>section:not(#homeView){flex-shrink:0;padding-top:12p
 <dialog id="dialog" aria-labelledby="dialogTitle">
   <div class="dialog-head">
     <h2 id="dialogTitle" tabindex="-1"></h2>
-    <button type="button" id="skillClose" class="skill-close" aria-label="关闭" title="关闭">
+    <button type="button" id="dialogClose" class="dialog-close" aria-label="关闭" title="关闭">
       <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
     </button>
   </div>
@@ -9572,53 +9598,55 @@ function readUrPity(value,keys,gifted){
   return keys.some(key=>!gifts.has(key)&&loadPerson(key).tier===4)?-1:0;
 }
 function load(){
-  const fresh={keys:[],favorites:[],pending:null,draws:0,sound:true,guideSeen:false,wishHistory:[],cardWishes:{},drama:dramaState(),packs:{'base:1':BASE_START},baseLimited:true,chests:0,pity:{off:false,boost:0},pitySR:{off:false,boost:0},urPity:0,currentPack:'base:1',market:null,gifted:[],pastLives:{},nameOverrides:{},freeUsed:[],giftDay:null,trophy:null,level:{lv:1,charge:0},parked:{}};
-  fresh.skills=readSkills(null,fresh.level.lv);
   try{
     const raw=JSON.parse(localStorage.getItem(STORE));
-    if(!raw)return fresh;
-    const keys=Array.isArray(raw.keys)?[...new Set(raw.keys.filter(validKey))]:[];
-    const present=new Set(keys);
-    const favorites=Array.isArray(raw.favorites)?[...new Set(raw.favorites.filter(key=>present.has(key)))]:[];
-    const validWish=id=>Number.isInteger(id)&&id>=0&&id<WISH_BY_ID.length;
-    const cardWishes=Object.fromEntries(Object.entries(raw.cardWishes??{}).filter(([key,id])=>present.has(key)&&validWish(id)&&id>0));
-    const wishHistory=Array.isArray(raw.wishHistory)?raw.wishHistory.slice(-RECENT_WISH_LIMIT).map(id=>validWish(id)?id:0):
-      keys.slice(-RECENT_WISH_LIMIT).map(key=>applyWish(loadPerson(key),cardWishes[key]).wishId);
-    const drama=dramaState(raw.drama);
-    const packs=Object.fromEntries(Object.entries(raw.packs??{}).filter(([key,count])=>validPackKey(key)&&Number.isInteger(count)&&count>0));
-    if(raw.baseLimited!==true)packs['base:1']=BASE_START; // the basic pack used to be endless: every player starts the limited version with ten
-    const currentPack=validPackKey(raw.currentPack)&&packs[raw.currentPack]?raw.currentPack:(Object.keys(packs)[0]??'base:1');
-    const rm=raw.market,str=v=>typeof v==='string'?v.slice(0,24):'';
-    const market=rm&&Array.isArray(rm.offers)&&rm.offers.length===6&&rm.offers.every(validPackKey)?{slot:str(rm.slot),offers:rm.offers.slice(),claimed:Array.isArray(rm.claimed)?rm.claimed.filter(i=>Number.isInteger(i)&&i>=0&&i<6):[],goldClaimLevel:readGoldClaimLevel(rm),baseAt:Number.isFinite(rm.baseAt)?rm.baseAt:0}:null;
-    const rt=raw.trophy,cnt=v=>Number.isSafeInteger(v)&&v>=0?v:0,cmap=(o,max)=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([k,v])=>k.length<12&&Number.isSafeInteger(v)&&v>=0&&v<max).slice(0,80));
-    const trophy=rt&&typeof rt==='object'?{seen:cmap(rt.seen,20),n:rt.n&&typeof rt.n==='object'?cmap(rt.n,1e9):null,legacy:rt.n?undefined:{market:cnt(rt.market),gifts:cnt(rt.gifts),ads:cnt(rt.ads),streak:cnt(rt.streak)},kinds:Array.isArray(rt.kinds)?rt.kinds.filter(k=>typeof k==='string'&&!!PACK_KINDS[k]).slice(0,200):[],day:typeof rt.day==='string'?rt.day.slice(0,12):''}:null;
-    const level=raw.level&&Number.isSafeInteger(raw.level.lv)&&raw.level.lv>=1&&Number.isInteger(raw.level.charge)&&raw.level.charge>=0&&raw.level.charge<10?{lv:raw.level.lv,charge:raw.level.charge,tints:Array.isArray(raw.level.tints)?raw.level.tints.slice(0,raw.level.charge).map(t=>Math.max(0,Math.min(4,t|0))):[]}:{lv:1,charge:0,tints:[]};
-    const freeUsed=Array.isArray(raw.freeUsed)?raw.freeUsed.filter(k=>typeof k==='string'&&k.length<20).slice(0,20):[];
-    const giftDay=raw.giftDay&&typeof raw.giftDay.day==='string'&&Number.isInteger(raw.giftDay.count)?{day:raw.giftDay.day.slice(0,12),count:Math.max(0,raw.giftDay.count)}:null;
-    const pastLives=Object.fromEntries(Object.entries(raw.pastLives??{}).filter(([key,name])=>present.has(key)&&typeof name==='string').map(([key,name])=>[key,name.slice(0,20)]));
-    const nameOverrides=Object.fromEntries(Object.entries(raw.nameOverrides??{}).filter(([key,name])=>present.has(key)&&typeof name==='string').map(([key,name])=>[key,name.slice(0,20)]));
-    const gifted=Array.isArray(raw.gifted)?raw.gifted.filter(key=>present.has(key)):[];
-    const urPity=readUrPity(raw.urPity,keys,gifted);
-    // a pre-drawn pack keeps all of its cards, so neither a reload nor a detour can redraw it
-    const readPending=p=>validPack(p?.cards)?{cards:p.cards.slice(0,1),queue:validDramaQueue(p.queue),name:typeof p.name==='string'?p.name.slice(0,20):undefined,wishId:p.wishId,pack:validPackKey(p.pack)?p.pack:'base:1',
-      rest:Array.isArray(p.rest)&&p.rest.length<10&&p.rest.every(c=>c&&validPack([c.key])&&Number.isInteger(c.tier))?p.rest.map(c=>({key:c.key,wishId:c.wishId,queue:validDramaQueue(c.queue),tier:c.tier})):undefined}:null;
-    let pending=readPending(raw.pending);
-    const parked=Object.fromEntries(Object.entries(raw.parked&&typeof raw.parked==='object'?raw.parked:{}).filter(([k])=>validPackKey(k)).map(([k,p])=>[k,readPending(p)]).filter(([,p])=>p).slice(0,80));
-    if(pending){
-      const person=availableWish(applyWish(loadPerson(pending.cards[0]),pending.wishId),new Set(wishHistory));
-      pending.wishId=person.wishId;
-      if(!pending.rest&&packCards(pending.pack)<=1)pending.rest=[];
-      if(!packKind(pending.pack).famous&&dramaScore(person)<requiredDrama(drama)&&!pending.rest?.length){
-        const carried=pending.queue.concat(person.historical?pending.cards:[]);
-        drama.queue=[...new Set([...drama.queue,...carried])];
-        pending=null;
-      }
-    }
-    return {keys,favorites,wishHistory,cardWishes,pending,draws:Number.isSafeInteger(raw.draws)&&raw.draws>=0?raw.draws:0,sound:raw.sound!==false,guideSeen:raw.guideSeen===true,drama,packs,currentPack,market,gifted,pastLives,nameOverrides,freeUsed,giftDay,trophy,level,skills:readSkills(raw.skills,level.lv),parked,baseLimited:true,chests:Number.isSafeInteger(raw.chests)&&raw.chests>=0?raw.chests:0,pity:readPity(raw.pity,.8,keys),pitySR:readPity(raw.pitySR,.5,keys),urPity};
+    if(raw)return readSave(raw);
   }catch{
     storageIssue=true;
-    return fresh;
   }
+  const fresh={keys:[],favorites:[],pending:null,draws:0,sound:true,guideSeen:false,wishHistory:[],cardWishes:{},drama:dramaState(),packs:{'base:1':BASE_START},baseLimited:true,chests:0,pity:{off:false,boost:0},pitySR:{off:false,boost:0},urPity:0,currentPack:'base:1',market:null,gifted:[],pastLives:{},nameOverrides:{},freeUsed:[],giftDay:null,trophy:null,level:{lv:1,charge:0},parked:{}};
+  fresh.skills=readSkills(null,fresh.level.lv);
+  return fresh;
+}
+function readSave(raw){
+  const keys=Array.isArray(raw.keys)?[...new Set(raw.keys.filter(validKey))]:[];
+  const present=new Set(keys);
+  const favorites=Array.isArray(raw.favorites)?[...new Set(raw.favorites.filter(key=>present.has(key)))]:[];
+  const validWish=id=>Number.isInteger(id)&&id>=0&&id<WISH_BY_ID.length;
+  const cardWishes=Object.fromEntries(Object.entries(raw.cardWishes??{}).filter(([key,id])=>present.has(key)&&validWish(id)&&id>0));
+  const wishHistory=Array.isArray(raw.wishHistory)?raw.wishHistory.slice(-RECENT_WISH_LIMIT).map(id=>validWish(id)?id:0):
+    keys.slice(-RECENT_WISH_LIMIT).map(key=>applyWish(loadPerson(key),cardWishes[key]).wishId);
+  const drama=dramaState(raw.drama);
+  const packs=Object.fromEntries(Object.entries(raw.packs??{}).filter(([key,count])=>validPackKey(key)&&Number.isInteger(count)&&count>0));
+  if(raw.baseLimited!==true)packs['base:1']=BASE_START; // the basic pack used to be endless: every player starts the limited version with ten
+  const currentPack=validPackKey(raw.currentPack)&&packs[raw.currentPack]?raw.currentPack:(Object.keys(packs)[0]??'base:1');
+  const rm=raw.market,str=v=>typeof v==='string'?v.slice(0,24):'';
+  const market=rm&&Array.isArray(rm.offers)&&rm.offers.length===6&&rm.offers.every(validPackKey)?{slot:str(rm.slot),offers:rm.offers.slice(),claimed:Array.isArray(rm.claimed)?rm.claimed.filter(i=>Number.isInteger(i)&&i>=0&&i<6):[],goldClaimLevel:readGoldClaimLevel(rm),baseAt:Number.isFinite(rm.baseAt)?rm.baseAt:0}:null;
+  const rt=raw.trophy,cnt=v=>Number.isSafeInteger(v)&&v>=0?v:0,cmap=(o,max)=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([k,v])=>k.length<12&&Number.isSafeInteger(v)&&v>=0&&v<max).slice(0,80));
+  const trophy=rt&&typeof rt==='object'?{seen:cmap(rt.seen,20),n:rt.n&&typeof rt.n==='object'?cmap(rt.n,1e9):null,legacy:rt.n?undefined:{market:cnt(rt.market),gifts:cnt(rt.gifts),ads:cnt(rt.ads),streak:cnt(rt.streak)},kinds:Array.isArray(rt.kinds)?rt.kinds.filter(k=>typeof k==='string'&&!!PACK_KINDS[k]).slice(0,200):[],day:typeof rt.day==='string'?rt.day.slice(0,12):''}:null;
+  const level=raw.level&&Number.isSafeInteger(raw.level.lv)&&raw.level.lv>=1&&Number.isInteger(raw.level.charge)&&raw.level.charge>=0&&raw.level.charge<10?{lv:raw.level.lv,charge:raw.level.charge,tints:Array.isArray(raw.level.tints)?raw.level.tints.slice(0,raw.level.charge).map(t=>Math.max(0,Math.min(4,t|0))):[]}:{lv:1,charge:0,tints:[]};
+  const freeUsed=Array.isArray(raw.freeUsed)?raw.freeUsed.filter(k=>typeof k==='string'&&k.length<20).slice(0,20):[];
+  const giftDay=raw.giftDay&&typeof raw.giftDay.day==='string'&&Number.isInteger(raw.giftDay.count)?{day:raw.giftDay.day.slice(0,12),count:Math.max(0,raw.giftDay.count)}:null;
+  const pastLives=Object.fromEntries(Object.entries(raw.pastLives??{}).filter(([key,name])=>present.has(key)&&typeof name==='string').map(([key,name])=>[key,name.slice(0,20)]));
+  const nameOverrides=Object.fromEntries(Object.entries(raw.nameOverrides??{}).filter(([key,name])=>present.has(key)&&typeof name==='string').map(([key,name])=>[key,name.slice(0,20)]));
+  const gifted=Array.isArray(raw.gifted)?raw.gifted.filter(key=>present.has(key)):[];
+  const urPity=readUrPity(raw.urPity,keys,gifted);
+  // a pre-drawn pack keeps all of its cards, so neither a reload nor a detour can redraw it
+  const readPending=p=>validPack(p?.cards)?{cards:p.cards.slice(0,1),queue:validDramaQueue(p.queue),name:typeof p.name==='string'?p.name.slice(0,20):undefined,wishId:p.wishId,pack:validPackKey(p.pack)?p.pack:'base:1',
+    rest:Array.isArray(p.rest)&&p.rest.length<10&&p.rest.every(c=>c&&validPack([c.key])&&Number.isInteger(c.tier))?p.rest.map(c=>({key:c.key,wishId:c.wishId,queue:validDramaQueue(c.queue),tier:c.tier})):undefined}:null;
+  let pending=readPending(raw.pending);
+  const parked=Object.fromEntries(Object.entries(raw.parked&&typeof raw.parked==='object'?raw.parked:{}).filter(([k])=>validPackKey(k)).map(([k,p])=>[k,readPending(p)]).filter(([,p])=>p).slice(0,80));
+  if(pending){
+    const person=availableWish(applyWish(loadPerson(pending.cards[0]),pending.wishId),new Set(wishHistory));
+    pending.wishId=person.wishId;
+    if(!pending.rest&&packCards(pending.pack)<=1)pending.rest=[];
+    if(!packKind(pending.pack).famous&&dramaScore(person)<requiredDrama(drama)&&!pending.rest?.length){
+      const carried=pending.queue.concat(person.historical?pending.cards:[]);
+      drama.queue=[...new Set([...drama.queue,...carried])];
+      pending=null;
+    }
+  }
+  return {keys,favorites,wishHistory,cardWishes,pending,draws:Number.isSafeInteger(raw.draws)&&raw.draws>=0?raw.draws:0,sound:raw.sound!==false,guideSeen:raw.guideSeen===true,drama,packs,currentPack,market,gifted,pastLives,nameOverrides,freeUsed,giftDay,trophy,level,skills:readSkills(raw.skills,level.lv),parked,baseLimited:true,chests:Number.isSafeInteger(raw.chests)&&raw.chests>=0?raw.chests:0,pity:readPity(raw.pity,.8,keys),pitySR:readPity(raw.pitySR,.5,keys),urPity};
 }
 let save=load();
 if(mergeSinglePacks(save))storeSave();
@@ -12736,6 +12764,7 @@ function openDialog(title,html,back=null){
   }
   dialog.scrollTop=0;
 }
+byId('dialogClose').addEventListener('click',()=>dialog.close());
 const skillText=(zh,en)=>LANG==='zh'?zh:LANG==='zh-Hant'?tr(zh):en;
 const skillNumber=n=>n.toLocaleString(LANG);
 function renderSkillBalance(){
@@ -12753,12 +12782,24 @@ function skillNodeStatus(skill){
   if(!skillPrerequisiteMet(skill,save.skills.ranks))return {state:'locked',rank,cost};
   return {state:skillMaterials()<cost?'short':'ready',rank,cost};
 }
-function skillNodeMarkup(skill){
+let inspectedSkill;
+function skillNodeMarkup(node){
+  const skill=SKILL_TREE_NODES.get(node.id);
+  const {state,rank}=skillNodeStatus(skill);
+  const mark=state==='locked'?skillText('未解锁','Locked'):state==='max'?'✓':'';
+  return `<li class="map-step">
+    <button type="button" class="map-node" data-inspect-skill="${skill.id}" data-state="${state}"
+      aria-pressed="${skill.id===inspectedSkill}" aria-controls="skillInfo">
+      <b>${skillText(...skill.name)}</b><small>${mark}${mark?' · ':''}${rank}/${skill.costs.length}</small>
+    </button>
+    ${node.children?`<ul class="map-children">${node.children.map(skillNodeMarkup).join('')}</ul>`:''}
+  </li>`;
+}
+function skillDetailMarkup(skill){
   const {state,rank,cost}=skillNodeStatus(skill);
   const label=skillText(...skill.name);
   const effect=level=>skillText(...skill.effect(skill.values[level-1]));
   const current=rank?effect(rank):skillText('尚未学习','Unlearned');
-  const next=state==='max'?'':skillText('下一级','Next')+' · '+effect(rank+1);
   const prerequisite=state==='locked'?skillText(...skill.parent.name):null;
   const action={
     ready:rank?skillText('升级','Upgrade'):skillText('学习','Learn'),
@@ -12769,47 +12810,70 @@ function skillNodeMarkup(skill){
   const price=cost===undefined?'':skillText(`${cost} 份材料`,`${cost} ${cost===1?'material':'materials'}`);
   const detail=prerequisite?skillText(`需「${prerequisite}」满级`,`Max out ${prerequisite} to unlock`):
     skill.id==='salvage'&&rank?skillText(`额外宝箱进度 ${Math.min(save.skills.chestProgress,skill.values[rank-1])}/${skill.values[rank-1]}`,`Next chest: ${Math.min(save.skills.chestProgress,skill.values[rank-1])}/${skill.values[rank-1]} packs`):'';
-  return `<li class="skill-step">
-    <div class="skill-node" data-state="${state}">
-      <div class="skill-node-title"><h4>${label}</h4><span>${rank} / ${skill.values.length}</span></div>
-      <p>${current}</p>
-      ${next?`<p class="skill-next">${next}</p>`:''}
+  return `<div class="skill-detail-head">
+        <h3 id="skillName" tabindex="-1">${label}</h3>
+        <span>${skillText('等级','Rank')} ${rank} / ${skill.values.length}</span>
+      </div>
+      <h4>${skillText('当前效果','Current effect')}</h4><p>${current}</p>
+      ${state!=='max'?`<h4>${skillText('下一级','Next rank')}</h4><p>${effect(rank+1)}</p>`:''}
       ${detail?`<p class="skill-detail">${detail}</p>`:''}
       <button type="button" class="skill-action" data-skill="${skill.id}" aria-label="${[action,label,price].filter(Boolean).join(' · ')}" aria-disabled="${state!=='ready'}">
         <span>${action}</span>${price?`<span>${price}</span>`:''}
-      </button>
-    </div>
-    ${skill.children?.length?`<ul class="skill-children">${skill.children.map(child=>skillNodeMarkup(SKILL_TREE_NODES.get(child.id))).join('')}</ul>`:''}
-  </li>`;
+      </button>`;
 }
 function renderSkillNodes(){
   byId('skillBranches').innerHTML=SKILL_BRANCHES.map(({name,root})=>`
-    <section class="skill-branch">
+    <section class="map-branch">
       <h3>${skillText(...name)}</h3>
-      <ul class="skill-root">${skillNodeMarkup(SKILL_TREE_NODES.get(root.id))}</ul>
+      <ul>${skillNodeMarkup(root)}</ul>
     </section>`).join('');
+  byId('skillInfo').innerHTML=skillDetailMarkup(SKILL_TREE_NODES.get(inspectedSkill));
   renderSkillBalance();
 }
 function showSkills(){
   if(opening||grip||swapping||chestBusy||!levelDialog.hidden||screen!=='home')return;
   const close=skillText('关闭','Close');
-  byId('skillClose').setAttribute('aria-label',close);
-  byId('skillClose').title=close;
+  byId('dialogClose').setAttribute('aria-label',close);
+  byId('dialogClose').title=close;
+  inspectedSkill=SKILL_BRANCHES[0].root.id;
   openDialog(skillText('技能树','Skill Tree'),`<div class="skill-tree">
     <div class="skill-summary">
       <p>${skillText('技能材料','Skill materials')} <strong id="skillBalance"></strong></p>
       <p>${skillText('每升一级获得 1 份','Earn 1 each time you level up')}</p>
-      <p>${skillText('前置技能满级后才能学习下一项','Max out the previous skill to unlock the next one')}</p>
-      <p id="skillStatus" class="skill-status" role="status"></p>
     </div>
-    <div class="skill-branches" id="skillBranches"></div>
+    <div class="skill-atlas">
+      <div class="skill-map">
+        <p class="map-caption">${skillText('前置技能满级后，沿连线解锁下一项。','Max out a skill to unlock the next connected skill.')}</p>
+        <div id="skillBranches"></div>
+      </div>
+      <section class="skill-inspector" aria-labelledby="skillName">
+        <button type="button" id="skillBack">‹ ${skillText('返回技能图','Back to map')}</button>
+        <div id="skillInfo"></div>
+        <p id="skillStatus" class="skill-status" role="status"></p>
+      </section>
+    </div>
   </div>`);
   renderSkillNodes();
 }
 byId('skillButton').addEventListener('click',showSkills);
-byId('skillClose').addEventListener('click',()=>dialog.close());
 document.addEventListener('langchange',renderSkillBalance);
 dialog.addEventListener('click',event=>{
+  const node=event.target.closest('[data-inspect-skill]');
+  if(node){
+    dialog.querySelector('[aria-pressed="true"][data-inspect-skill]')?.setAttribute('aria-pressed','false');
+    inspectedSkill=node.dataset.inspectSkill;
+    node.setAttribute('aria-pressed','true');
+    byId('skillStatus').textContent='';
+    byId('skillInfo').innerHTML=skillDetailMarkup(SKILL_TREE_NODES.get(inspectedSkill));
+    dialog.querySelector('.skill-atlas').classList.add('inspecting');
+    if(byId('skillBack').offsetWidth)byId('skillName').focus();
+    return;
+  }
+  if(event.target.closest('#skillBack')){
+    dialog.querySelector('.skill-atlas').classList.remove('inspecting');
+    dialog.querySelector(`[data-inspect-skill="${inspectedSkill}"]`).focus();
+    return;
+  }
   const button=event.target.closest('[data-skill]');
   const id=button?.dataset.skill,skill=SKILL_TREE_NODES.get(id);
   if(!skill)return;
@@ -13503,6 +13567,151 @@ function savePicture(canvas,button){
     try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='card.png';dialog.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}catch{failed();}
   },'image/png');
 }
+// ---- save transfer ----
+function showSaveTransfer(event){
+  event.currentTarget.focus({preventScroll:true});
+  const t=skillText;
+  const close=byId('dialogClose');
+  close.setAttribute('aria-label',t('关闭','Close'));
+  close.title=t('关闭','Close');
+  openDialog(t('存档','Saves'),`<div class="save-transfer">
+    <div id="saveOptions">
+      <section aria-labelledby="saveExportTitle">
+        <h3 id="saveExportTitle">${t('导出当前存档','Export current save')}</h3>
+        <div class="save-actions">
+          <button type="button" id="saveCopy">${t('复制到剪贴板','Copy to clipboard')}</button>
+          <button type="button" id="saveDownload">${t('下载文件','Download JSON')}</button>
+        </div>
+        <textarea id="saveCopyText" aria-label="${t('导出的存档文本','Exported save text')}" readonly hidden></textarea>
+      </section>
+      <section aria-labelledby="saveImportTitle">
+        <h3 id="saveImportTitle">${t('导入备份','Import a backup')}</h3>
+        <form id="saveImportForm">
+          <div class="save-actions">
+            <button type="button" id="savePaste">${t('读取剪贴板','Read clipboard')}</button>
+            <button type="button" id="saveChooseFile">${t('选择文件','Choose file')}</button>
+          </div>
+          <input type="file" id="saveFile" accept=".json,.txt,application/json,text/plain" hidden>
+          <textarea id="saveInput" aria-label="${t('存档文本','Save text')}" placeholder="${t('也可以在这里粘贴存档文本','Or paste your save text here')}" spellcheck="false"></textarea>
+          <button type="submit" class="save-primary">${t('检查存档','Review save')}</button>
+        </form>
+      </section>
+    </div>
+    <section class="save-confirm" id="saveConfirm" aria-labelledby="saveConfirmTitle" hidden>
+      <h3 id="saveConfirmTitle" tabindex="-1">${t('确认导入','Confirm import')}</h3>
+      <p id="savePreview"></p>
+      <p>${t('导入会替换此浏览器里的当前进度。','Importing will replace your current progress in this browser.')}</p>
+      <div class="save-actions">
+        <button type="button" id="saveCancel">${t('取消','Cancel')}</button>
+        <button type="button" id="saveApply" class="save-primary">${t('覆盖并导入','Replace and import')}</button>
+      </div>
+    </section>
+    <p id="saveStatus" role="status"></p>
+  </div>`);
+  const options=byId('saveOptions'),confirmPanel=byId('saveConfirm'),status=byId('saveStatus');
+  const input=byId('saveInput'),fileInput=byId('saveFile'),copyField=byId('saveCopyText');
+  const isCurrent=()=>dialog.open&&options.isConnected;
+  let staged=null,attempt=0;
+
+  function preview(text){
+    if(!text.trim()){
+      status.textContent=t('请先粘贴存档文本或选择文件。','Paste save text or choose a file first.');
+      input.focus();
+      return;
+    }
+    let raw,backup;
+    try{
+      raw=JSON.parse(text);
+      if(!Array.isArray(raw?.keys)||!raw.keys.every(key=>typeof key==='string')||
+        !Number.isSafeInteger(raw.draws)||raw.draws<0){
+        throw new Error('Invalid save');
+      }
+      backup=readSave(raw);
+    }catch{
+      status.textContent=t('无法识别此存档，请检查是否完整。','This save could not be recognized. Check that the backup is complete.');
+      return;
+    }
+    staged=raw;
+    const level=skillNumber(backup.level.lv),cards=skillNumber(backup.keys.length);
+    byId('savePreview').textContent=t(`备份进度：等级 ${level}，收藏 ${cards} 张卡。`,`Backup progress: level ${level}, ${cards} cards in the collection.`);
+    status.textContent='';
+    options.hidden=true;
+    confirmPanel.hidden=false;
+    byId('saveConfirmTitle').focus();
+  }
+  async function readSource(read,failed){
+    const id=++attempt;
+    status.textContent='';
+    let text;
+    try{text=await read();}
+    catch{if(isCurrent()&&id===attempt)failed();return;}
+    if(isCurrent()&&id===attempt)preview(text);
+  }
+  input.addEventListener('input',()=>{attempt++;status.textContent='';});
+  byId('saveImportForm').addEventListener('submit',event=>{
+    event.preventDefault();
+    attempt++;
+    preview(input.value);
+  });
+  byId('savePaste').addEventListener('click',()=>readSource(()=>navigator.clipboard.readText(),()=>{
+    status.textContent=t('无法直接读取剪贴板，请在文本框中手动粘贴。','Clipboard access is unavailable. Paste into the text box instead.');
+    input.focus();
+  }));
+  byId('saveChooseFile').addEventListener('click',()=>fileInput.click());
+  fileInput.addEventListener('change',()=>{
+    const file=fileInput.files[0];
+    fileInput.value='';
+    if(file)readSource(()=>file.text(),()=>{
+      status.textContent=t('无法读取文件，请重新选择。','The file could not be read. Choose it again.');
+    });
+  });
+  byId('saveCancel').addEventListener('click',()=>{
+    staged=null;
+    status.textContent='';
+    confirmPanel.hidden=true;
+    options.hidden=false;
+    byId('savePaste').focus();
+  });
+  byId('saveApply').addEventListener('click',()=>{
+    if(!staged)return;
+    try{localStorage.setItem(STORE,JSON.stringify(staged));}
+    catch{
+      status.textContent=t('无法写入存档，原有进度仍在。','Could not write the save. Your current progress is intact.');
+      return;
+    }
+    staged=null;
+    location.reload();
+  });
+  byId('saveCopy').addEventListener('click',async()=>{
+    const text=JSON.stringify(save);
+    const copied=await copyText(text);
+    if(!isCurrent()||options.hidden)return;
+    status.textContent=copied?t('已复制当前存档。','Current save copied.'):
+      t('自动复制失败，请手动复制选中的文本。','Automatic copy failed. Copy the selected text manually.');
+    copyField.hidden=copied;
+    if(!copied){copyField.value=text;copyField.focus();copyField.select();}
+  });
+  byId('saveDownload').addEventListener('click',async()=>{
+    const data=new Blob([JSON.stringify(save,null,2)],{type:'application/json'});
+    const filename=`100bcards-save-${new Date().toISOString().slice(0,10)}.json`;
+    try{
+      if(hostDownloads){
+        await hostDownloads.save({filename,data});
+      }else{
+        const link=document.createElement('a');
+        const url=URL.createObjectURL(data);
+        link.href=url;link.download=filename;
+        options.appendChild(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),4000);
+      }
+      if(isCurrent()&&!options.hidden)status.textContent=t('已请求下载存档文件。','Save file download requested.');
+    }catch{
+      if(isCurrent()&&!options.hidden)status.textContent=t('未能下载存档文件，请重试。','The save file was not downloaded. Try again.');
+    }
+  });
+}
+Object.assign(I18N.en.words,{'存档':'Saves'});
+byId('saveButton').addEventListener('click',showSaveTransfer);
 // ---- gift ----
 const GIFT_DAILY_LIMIT=3;
 for(const [locale,[quota,limit]] of Object.entries({
