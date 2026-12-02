@@ -1,0 +1,942 @@
+--- original/index.html
++++ enhanced/index.html
+@@ -1233,7 +1233,37 @@
+ .shared-dock .gift-button[hidden]{display:none!important}
+ @media(max-width:360px){.shared-dock .home-foot{gap:3px}.shared-dock .home-foot .foot-left{gap:4px}.shared-dock .lang-button:not(.gift-button){max-width:84px}.shared-dock .gift-button{padding:0 6px 0 4px;font-size:11px}.shared-dock .entry{gap:3px;padding:0 3px}.shared-dock .entry-icon,.shared-dock .entry-icon svg{width:18px;height:18px}}
++
++#saveButton{min-height:44px;flex:none;letter-spacing:0}
++#dialog:has(.save-transfer){width:min(calc(100% - 24px),460px);max-height:calc(100dvh - 24px)}
++.save-transfer{font-size:14px;line-height:1.5}
++.save-transfer section+section{margin-top:18px;padding-top:16px;border-top:1px solid #d7c5a9}
++.save-transfer h3,.save-transfer label{display:block;margin:0 0 8px;font-size:15px;font-weight:750;color:var(--ink)}
++.save-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
++.save-transfer button{
++  min-height:44px;padding:7px 10px;border:1px solid #947b55;border-radius:10px;
++  color:#694514;background:#fffaf0;font:inherit;font-weight:700;cursor:pointer;
++}
++.save-transfer button:hover{background:#f4e7cc}
++.save-transfer button:active{box-shadow:inset 0 1px 3px #30241455}
++.save-transfer button.save-primary{color:#fffaf0;background:#694514;border-color:#694514}
++.save-transfer button.save-primary:hover{background:#54360f}
++.save-transfer button[type="submit"]{width:100%;margin-top:10px}
++.save-transfer textarea{
++  display:block;width:100%;min-height:88px;margin-top:10px;padding:8px 10px;resize:vertical;
++  color:var(--ink);background:#fffdf8;border:1px solid #947b55;border-radius:10px;font:inherit;font-size:16px;
++}
++.save-transfer [hidden]{display:none}
++.save-transfer textarea:focus-visible,.save-transfer button:focus-visible,.save-source summary:focus-visible,#saveButton:focus-visible{outline:2px solid #694514;outline-offset:2px}
++.save-transfer textarea::placeholder{color:#625549}
++.save-source{margin-top:8px;color:#625549}
++.save-source summary{min-height:44px;padding:11px 0;color:#694514;cursor:pointer}
++.save-source code{overflow-wrap:anywhere}
++.save-transfer [role="status"]:empty{display:none}
++.save-transfer [role="status"]{color:#694514}
++.save-transfer .save-confirm .save-actions{margin-top:16px}
+ 
+ </style>
+ 
++<link rel="stylesheet" href="skills.css">
+ <link rel="canonical" href="https://100bcards.com/">
+ </head>
+@@ -1281,5 +1311,7 @@
+ <path d="M16 13.700l2.100 2.500-2.100 3-2.100-3z" fill="url(#chJ)"/>
+ <path d="M16 14.500l.9 1.100-.9.7-.9-.7z" fill="#fff" opacity=".8"/>
+-</svg><i class="chest-badge" id="chestBadge" hidden></i></button></div>
++</svg><i class="chest-badge" id="chestBadge" hidden></i></button>
++      <button type="button" class="skill-entry" id="skillButton" aria-haspopup="dialog"><span id="skillEntryLabel">技能</span><span id="skillEntryBalance" aria-hidden="true">0</span></button>
++    </div>
+     <div class="stage" id="stage">
+       <canvas id="ribbons" aria-hidden="true"></canvas>
+@@ -1305,4 +1337,12 @@
+     <div class="cta-row"><button class="primary" id="againButton"><span class="lead" data-icon="star"></span><span id="againLabel">下一包</span><span class="again-dots" id="againDots" aria-hidden="true"></span><span class="arrow" data-icon="arrow"></span></button></div>
+   </section>
++  <section class="pack-overview" id="packOverviewView" hidden aria-labelledby="packOverviewTitle">
++    <header class="pack-overview-head">
++      <h2 id="packOverviewTitle" tabindex="-1"></h2>
++      <p id="packOverviewCount"></p>
++    </header>
++    <ul class="pack-overview-grid" id="packOverviewList"></ul>
++    <button type="button" class="primary pack-overview-next" id="packOverviewNext"><span id="packOverviewNextLabel"></span><span class="arrow" data-icon="arrow"></span></button>
++  </section>
+   <section class="market" id="marketView" hidden aria-labelledby="marketTitle">
+     <h2 id="marketTitle">市场</h2>
+@@ -1330,5 +1370,5 @@
+       <button type="button" class="entry" id="marketButton"><span class="entry-icon" data-entry="market"></span><span>市场</span></button>
+     </nav>
+-    <div class="home-foot"><div class="foot-left"><button type="button" class="about-button" id="aboutButton" aria-label="About"></button><button type="button" class="lang-button" id="langButton" aria-label="语言"></button></div><p class="counter" id="homeCount"></p><button type="button" class="lang-button gift-button" id="giftButton" aria-label="礼物"><span class="gift-color-icon" data-entry="gift"></span><span>礼物</span></button></div>
++    <div class="home-foot"><div class="foot-left"><button type="button" class="about-button" id="aboutButton" aria-label="About"></button><button type="button" class="lang-button" id="langButton" aria-label="语言"></button><button type="button" class="lang-button" id="saveButton" aria-haspopup="dialog">存档</button></div><p class="counter" id="homeCount"></p><button type="button" class="lang-button gift-button" id="giftButton" aria-label="礼物"><span class="gift-color-icon" data-entry="gift"></span><span>礼物</span></button></div>
+   </footer>
+ </div>
+@@ -1337,5 +1377,10 @@
+ <canvas id="fx" aria-hidden="true"></canvas>
+ <dialog id="dialog" aria-labelledby="dialogTitle">
+-  <div class="dialog-head"><h2 id="dialogTitle" tabindex="-1"></h2></div>
++  <div class="dialog-head">
++    <h2 id="dialogTitle" tabindex="-1"></h2>
++    <button type="button" id="dialogClose" class="dialog-close" aria-label="关闭" title="关闭">
++      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
++    </button>
++  </div>
+   <div class="dialog-body" id="dialogBody"></div>
+ </dialog>
+@@ -7737,9 +7782,9 @@
+   if(!pxLive.size){clearInterval(pxTimer);pxTimer=0;}
+ }
+-function portrait(canvas,p){
++function portrait(canvas,p,animate=true){
+   const key=`${p.id}:${p.age}`;let scene=portraitCache.get(key);
+   if(!scene){scene=pxBuild(p);cachePut(portraitCache,key,scene,mobileRender?48:120);}
+   pxPaint(canvas,scene,performance.now()/1000);
+-  if(motion.matches)return;
++  if(!animate||motion.matches)return;
+   pxLive.set(canvas,{scene,visible:true,gone:0});pxSeen?.observe(canvas);
+   if(!pxTimer)pxTimer=setInterval(pxTick,110);
+@@ -9466,4 +9511,90 @@
+ }
+ const BASE_START=10;
++const SKILL_BRANCHES=[
++  {name:['收益','Rewards'],root:{
++    id:'study',name:['经验增幅','Bonus EXP'],values:[1,2,3],costs:[1,2,3],
++    effect:n=>[`每张开包卡额外 +${n} EXP`,`+${n} EXP per card from a pack`],
++    children:[{id:'salvage',name:['额外宝箱','Extra Chest'],values:[10,8,6],costs:[2,3,4],
++      effect:n=>[`每开 ${n} 包额外获得 1 个宝箱`,`1 extra chest every ${n} packs`]},
++    ],
++  }},
++  {name:['卡包获取','Pack supply'],root:{
++    id:'restock',name:['快速补货','Faster Restock'],values:[15,30,45],costs:[1,2,3],
++    effect:n=>[`免费基础包冷却缩短 ${n}%`,`Basic pack cooldown −${n}%`],
++    children:[
++      {id:'supplies',name:['补给加码','Bigger Supply'],values:[1,2,3],costs:[2,3,4],
++        effect:n=>[`免费领取时多得 ${n} 个基础包`,`+${n} basic ${n===1?'pack':'packs'} per claim`]},
++      {id:'shelf',name:['货架周转','Shelf Turnover'],values:[12,9,6],costs:[2,3,4],
++        effect:n=>[`市场货架每 ${n} 分钟更换一批`,`Market shelf refreshes every ${n} minutes`]},
++    ],
++  }},
++  {name:['开包效率','Pack opening'],root:{
++    id:'tear',name:['利落拆封','Quick Tear'],values:[20,35,50],costs:[1,2,3],
++    effect:n=>[`点击撕包用时缩短 ${n}%`,`Tap-to-tear duration −${n}%`],
++    children:[
++      {id:'reveal',name:['快速揭卡','Quick Reveal'],values:[1,2,3],costs:[2,3,4],
++        effect:n=>{const grades=['N','N / R','N / R / SR'][n-1];return [`${grades} 卡直接揭晓`,`Reveal ${grades} cards immediately`];},
++        children:[{id:'overview',name:['整包总览','Pack Overview'],values:[1],costs:[5],
++          effect:()=>['一次揭晓多卡包中的全部卡片','Reveal every card in a multi-card pack at once']}],
++      },
++      {id:'merge',name:['自动合包','Auto Merge'],values:[3,5,10],costs:[2,3,4],
++        effect:n=>[`同类单张包每满 ${n} 个，自动合成 ${n} 张包`,`Merge every ${n} matching single-card packs into one ${n}-card pack`]},
++    ],
++  }},
++];
++const SKILL_TREE_NODES=new Map();
++function registerSkillNode(node,parent){
++  SKILL_TREE_NODES.set(node.id,{...node,parent});
++  for(const child of node.children??[])registerSkillNode(child,node);
++}
++for(const {root} of SKILL_BRANCHES)registerSkillNode(root,null);
++const skillPrerequisiteMet=(skill,ranks)=>!skill.parent||ranks[skill.parent.id]===skill.parent.costs.length;
++function readSkills(raw,level){
++  const ranks={};
++  let remaining=level-1;
++  for(const [id,skill] of SKILL_TREE_NODES){
++    const rank=raw?.ranks?.[id];
++    if(!Number.isInteger(rank)||rank<1||rank>skill.values.length)continue;
++    // Old ranks unlocked under the rank-2 rule are refunded if this path is now locked.
++    if(!skillPrerequisiteMet(skill,ranks))continue;
++    const spent=skill.costs.slice(0,rank).reduce((sum,cost)=>sum+cost,0);
++    if(spent>remaining)continue;
++    ranks[id]=rank;
++    remaining-=spent;
++  }
++  const progress=raw?.chestProgress;
++  const chestProgress=Number.isInteger(progress)&&progress>=0&&progress<SKILL_TREE_NODES.get('salvage').values[0]?progress:0;
++  return {ranks,chestProgress};
++}
++const skillRank=(id,skills=save.skills)=>skills.ranks[id]??0;
++const skillValue=(id,skills=save.skills)=>SKILL_TREE_NODES.get(id).values[skillRank(id,skills)-1]??0;
++function skillMaterials(state=save){
++  // One material per level since level 1, including levels earned before the skill tree existed.
++  let balance=state.level.lv-1;
++  for(const [id,{costs}] of SKILL_TREE_NODES)for(const cost of costs.slice(0,skillRank(id,state.skills)))balance-=cost;
++  return balance;
++}
++function mergeSinglePacks(state,incoming){
++  const size=skillValue('merge',state.skills);
++  if(!size)return false;
++  let changed=false;
++  for(const [key,count] of Object.entries(state.packs)){
++    const [kind,cards,extra]=key.split(':');
++    if(cards!=='1'||extra!==undefined||packKind(key).famous||kind==='past'||kind==='namesake')continue;
++    // Keep pre-drawn packs intact and let chest rewards land before using them.
++    const reserved=Number(state.pending?.pack===key)+Number(Object.hasOwn(state.parked,key))+(incoming?.[key]??0);
++    const batches=Math.floor((count-reserved)/size);
++    if(batches<1)continue;
++    const merged=kind+':'+size,remaining=count-batches*size;
++    state.packs[merged]=(state.packs[merged]??0)+batches;
++    if(remaining)state.packs[key]=remaining;
++    else{
++      delete state.packs[key];
++      if(state.currentPack===key)state.currentPack=merged;
++    }
++    changed=true;
++  }
++  return changed;
++}
+ // a pity that was never saved belongs to a player who started before it existed: off
+ const readPity=(p,cap,keys)=>p&&typeof p==='object'&&!p.off?{off:false,boost:Math.max(0,Math.min(cap,Number(p.boost)||0))}:{off:p?true:keys.length>0,boost:0};
+@@ -9474,52 +9605,56 @@
+ }
+ function load(){
+-  const fresh={keys:[],favorites:[],pending:null,draws:0,sound:true,guideSeen:false,wishHistory:[],cardWishes:{},drama:dramaState(),packs:{'base:1':BASE_START},baseLimited:true,chests:0,pity:{off:false,boost:0},pitySR:{off:false,boost:0},urPity:0,currentPack:'base:1',market:null,gifted:[],pastLives:{},nameOverrides:{},freeUsed:[],giftDay:null,trophy:null,level:{lv:1,charge:0},parked:{}};
+   try{
+     const raw=JSON.parse(localStorage.getItem(STORE));
+-    if(!raw)return fresh;
+-    const keys=Array.isArray(raw.keys)?[...new Set(raw.keys.filter(validKey))]:[];
+-    const present=new Set(keys);
+-    const favorites=Array.isArray(raw.favorites)?[...new Set(raw.favorites.filter(key=>present.has(key)))]:[];
+-    const validWish=id=>Number.isInteger(id)&&id>=0&&id<WISH_BY_ID.length;
+-    const cardWishes=Object.fromEntries(Object.entries(raw.cardWishes??{}).filter(([key,id])=>present.has(key)&&validWish(id)&&id>0));
+-    const wishHistory=Array.isArray(raw.wishHistory)?raw.wishHistory.slice(-RECENT_WISH_LIMIT).map(id=>validWish(id)?id:0):
+-      keys.slice(-RECENT_WISH_LIMIT).map(key=>applyWish(loadPerson(key),cardWishes[key]).wishId);
+-    const drama=dramaState(raw.drama);
+-    const packs=Object.fromEntries(Object.entries(raw.packs??{}).filter(([key,count])=>validPackKey(key)&&Number.isInteger(count)&&count>0));
+-    if(raw.baseLimited!==true)packs['base:1']=BASE_START; // the basic pack used to be endless: every player starts the limited version with ten
+-    const currentPack=validPackKey(raw.currentPack)&&packs[raw.currentPack]?raw.currentPack:(Object.keys(packs)[0]??'base:1');
+-    const rm=raw.market,str=v=>typeof v==='string'?v.slice(0,24):'';
+-    const market=rm&&Array.isArray(rm.offers)&&rm.offers.length===6&&rm.offers.every(validPackKey)?{slot:str(rm.slot),offers:rm.offers.slice(),claimed:Array.isArray(rm.claimed)?rm.claimed.filter(i=>Number.isInteger(i)&&i>=0&&i<6):[],goldClaimLevel:readGoldClaimLevel(rm),baseAt:Number.isFinite(rm.baseAt)?rm.baseAt:0}:null;
+-    const rt=raw.trophy,cnt=v=>Number.isSafeInteger(v)&&v>=0?v:0,cmap=(o,max)=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([k,v])=>k.length<12&&Number.isSafeInteger(v)&&v>=0&&v<max).slice(0,80));
+-    const trophy=rt&&typeof rt==='object'?{seen:cmap(rt.seen,20),n:rt.n&&typeof rt.n==='object'?cmap(rt.n,1e9):null,legacy:rt.n?undefined:{market:cnt(rt.market),gifts:cnt(rt.gifts),ads:cnt(rt.ads),streak:cnt(rt.streak)},kinds:Array.isArray(rt.kinds)?rt.kinds.filter(k=>typeof k==='string'&&!!PACK_KINDS[k]).slice(0,200):[],day:typeof rt.day==='string'?rt.day.slice(0,12):''}:null;
+-    const level=raw.level&&Number.isSafeInteger(raw.level.lv)&&raw.level.lv>=1&&Number.isInteger(raw.level.charge)&&raw.level.charge>=0&&raw.level.charge<10?{lv:raw.level.lv,charge:raw.level.charge,tints:Array.isArray(raw.level.tints)?raw.level.tints.slice(0,raw.level.charge).map(t=>Math.max(0,Math.min(4,t|0))):[]}:{lv:1,charge:0,tints:[]};
+-    const freeUsed=Array.isArray(raw.freeUsed)?raw.freeUsed.filter(k=>typeof k==='string'&&k.length<20).slice(0,20):[];
+-    const giftDay=raw.giftDay&&typeof raw.giftDay.day==='string'&&Number.isInteger(raw.giftDay.count)?{day:raw.giftDay.day.slice(0,12),count:Math.max(0,raw.giftDay.count)}:null;
+-    const pastLives=Object.fromEntries(Object.entries(raw.pastLives??{}).filter(([key,name])=>present.has(key)&&typeof name==='string').map(([key,name])=>[key,name.slice(0,20)]));
+-    const nameOverrides=Object.fromEntries(Object.entries(raw.nameOverrides??{}).filter(([key,name])=>present.has(key)&&typeof name==='string').map(([key,name])=>[key,name.slice(0,20)]));
+-    const gifted=Array.isArray(raw.gifted)?raw.gifted.filter(key=>present.has(key)):[];
+-    const urPity=readUrPity(raw.urPity,keys,gifted);
+-    // a pre-drawn pack keeps all of its cards, so neither a reload nor a detour can redraw it
+-    const readPending=p=>validPack(p?.cards)?{cards:p.cards.slice(0,1),queue:validDramaQueue(p.queue),name:typeof p.name==='string'?p.name.slice(0,20):undefined,wishId:p.wishId,pack:validPackKey(p.pack)?p.pack:'base:1',
+-      rest:Array.isArray(p.rest)&&p.rest.length<10&&p.rest.every(c=>c&&validPack([c.key])&&Number.isInteger(c.tier))?p.rest.map(c=>({key:c.key,wishId:c.wishId,queue:validDramaQueue(c.queue),tier:c.tier})):undefined}:null;
+-    let pending=readPending(raw.pending);
+-    const parked=Object.fromEntries(Object.entries(raw.parked&&typeof raw.parked==='object'?raw.parked:{}).filter(([k])=>validPackKey(k)).map(([k,p])=>[k,readPending(p)]).filter(([,p])=>p).slice(0,80));
+-    if(pending){
+-      const person=availableWish(applyWish(loadPerson(pending.cards[0]),pending.wishId),new Set(wishHistory));
+-      pending.wishId=person.wishId;
+-      if(!pending.rest&&packCards(pending.pack)<=1)pending.rest=[];
+-      if(!packKind(pending.pack).famous&&dramaScore(person)<requiredDrama(drama)&&!pending.rest?.length){
+-        const carried=pending.queue.concat(person.historical?pending.cards:[]);
+-        drama.queue=[...new Set([...drama.queue,...carried])];
+-        pending=null;
+-      }
+-    }
+-    return {keys,favorites,wishHistory,cardWishes,pending,draws:Number.isSafeInteger(raw.draws)&&raw.draws>=0?raw.draws:0,sound:raw.sound!==false,guideSeen:raw.guideSeen===true,drama,packs,currentPack,market,gifted,pastLives,nameOverrides,freeUsed,giftDay,trophy,level,parked,baseLimited:true,chests:Number.isSafeInteger(raw.chests)&&raw.chests>=0?raw.chests:0,pity:readPity(raw.pity,.8,keys),pitySR:readPity(raw.pitySR,.5,keys),urPity};
++    if(raw)return readSave(raw);
+   }catch{
+     storageIssue=true;
+-    return fresh;
+   }
++  const fresh={keys:[],favorites:[],pending:null,draws:0,sound:true,guideSeen:false,wishHistory:[],cardWishes:{},drama:dramaState(),packs:{'base:1':BASE_START},baseLimited:true,chests:0,pity:{off:false,boost:0},pitySR:{off:false,boost:0},urPity:0,currentPack:'base:1',market:null,gifted:[],pastLives:{},nameOverrides:{},freeUsed:[],giftDay:null,trophy:null,level:{lv:1,charge:0},parked:{}};
++  fresh.skills=readSkills(null,fresh.level.lv);
++  return fresh;
+ }
++function readSave(raw){
++  const keys=Array.isArray(raw.keys)?[...new Set(raw.keys.filter(validKey))]:[];
++  const present=new Set(keys);
++  const favorites=Array.isArray(raw.favorites)?[...new Set(raw.favorites.filter(key=>present.has(key)))]:[];
++  const validWish=id=>Number.isInteger(id)&&id>=0&&id<WISH_BY_ID.length;
++  const cardWishes=Object.fromEntries(Object.entries(raw.cardWishes??{}).filter(([key,id])=>present.has(key)&&validWish(id)&&id>0));
++  const wishHistory=Array.isArray(raw.wishHistory)?raw.wishHistory.slice(-RECENT_WISH_LIMIT).map(id=>validWish(id)?id:0):
++    keys.slice(-RECENT_WISH_LIMIT).map(key=>applyWish(loadPerson(key),cardWishes[key]).wishId);
++  const drama=dramaState(raw.drama);
++  const packs=Object.fromEntries(Object.entries(raw.packs??{}).filter(([key,count])=>validPackKey(key)&&Number.isInteger(count)&&count>0));
++  if(raw.baseLimited!==true)packs['base:1']=BASE_START; // the basic pack used to be endless: every player starts the limited version with ten
++  const currentPack=validPackKey(raw.currentPack)&&packs[raw.currentPack]?raw.currentPack:(Object.keys(packs)[0]??'base:1');
++  const rm=raw.market,str=v=>typeof v==='string'?v.slice(0,24):'';
++  const market=rm&&Array.isArray(rm.offers)&&rm.offers.length===6&&rm.offers.every(validPackKey)?{slot:str(rm.slot),offers:rm.offers.slice(),claimed:Array.isArray(rm.claimed)?rm.claimed.filter(i=>Number.isInteger(i)&&i>=0&&i<6):[],goldClaimLevel:readGoldClaimLevel(rm),baseAt:Number.isFinite(rm.baseAt)?rm.baseAt:0}:null;
++  const rt=raw.trophy,cnt=v=>Number.isSafeInteger(v)&&v>=0?v:0,cmap=(o,max)=>Object.fromEntries(Object.entries(o&&typeof o==='object'?o:{}).filter(([k,v])=>k.length<12&&Number.isSafeInteger(v)&&v>=0&&v<max).slice(0,80));
++  const trophy=rt&&typeof rt==='object'?{seen:cmap(rt.seen,20),n:rt.n&&typeof rt.n==='object'?cmap(rt.n,1e9):null,legacy:rt.n?undefined:{market:cnt(rt.market),gifts:cnt(rt.gifts),ads:cnt(rt.ads),streak:cnt(rt.streak)},kinds:Array.isArray(rt.kinds)?rt.kinds.filter(k=>typeof k==='string'&&!!PACK_KINDS[k]).slice(0,200):[],day:typeof rt.day==='string'?rt.day.slice(0,12):''}:null;
++  const level=raw.level&&Number.isSafeInteger(raw.level.lv)&&raw.level.lv>=1&&Number.isInteger(raw.level.charge)&&raw.level.charge>=0&&raw.level.charge<10?{lv:raw.level.lv,charge:raw.level.charge,tints:Array.isArray(raw.level.tints)?raw.level.tints.slice(0,raw.level.charge).map(t=>Math.max(0,Math.min(4,t|0))):[]}:{lv:1,charge:0,tints:[]};
++  const freeUsed=Array.isArray(raw.freeUsed)?raw.freeUsed.filter(k=>typeof k==='string'&&k.length<20).slice(0,20):[];
++  const giftDay=raw.giftDay&&typeof raw.giftDay.day==='string'&&Number.isInteger(raw.giftDay.count)?{day:raw.giftDay.day.slice(0,12),count:Math.max(0,raw.giftDay.count)}:null;
++  const pastLives=Object.fromEntries(Object.entries(raw.pastLives??{}).filter(([key,name])=>present.has(key)&&typeof name==='string').map(([key,name])=>[key,name.slice(0,20)]));
++  const nameOverrides=Object.fromEntries(Object.entries(raw.nameOverrides??{}).filter(([key,name])=>present.has(key)&&typeof name==='string').map(([key,name])=>[key,name.slice(0,20)]));
++  const gifted=Array.isArray(raw.gifted)?raw.gifted.filter(key=>present.has(key)):[];
++  const urPity=readUrPity(raw.urPity,keys,gifted);
++  // a pre-drawn pack keeps all of its cards, so neither a reload nor a detour can redraw it
++  const readPending=p=>validPack(p?.cards)?{cards:p.cards.slice(0,1),queue:validDramaQueue(p.queue),name:typeof p.name==='string'?p.name.slice(0,20):undefined,wishId:p.wishId,pack:validPackKey(p.pack)?p.pack:'base:1',
++    rest:Array.isArray(p.rest)&&p.rest.length<10&&p.rest.every(c=>c&&validPack([c.key])&&Number.isInteger(c.tier))?p.rest.map(c=>({key:c.key,wishId:c.wishId,queue:validDramaQueue(c.queue),tier:c.tier})):undefined}:null;
++  let pending=readPending(raw.pending);
++  const parked=Object.fromEntries(Object.entries(raw.parked&&typeof raw.parked==='object'?raw.parked:{}).filter(([k])=>validPackKey(k)).map(([k,p])=>[k,readPending(p)]).filter(([,p])=>p).slice(0,80));
++  if(pending){
++    const person=availableWish(applyWish(loadPerson(pending.cards[0]),pending.wishId),new Set(wishHistory));
++    pending.wishId=person.wishId;
++    if(!pending.rest&&packCards(pending.pack)<=1)pending.rest=[];
++    if(!packKind(pending.pack).famous&&dramaScore(person)<requiredDrama(drama)&&!pending.rest?.length){
++      const carried=pending.queue.concat(person.historical?pending.cards:[]);
++      drama.queue=[...new Set([...drama.queue,...carried])];
++      pending=null;
++    }
++  }
++  return {keys,favorites,wishHistory,cardWishes,pending,draws:Number.isSafeInteger(raw.draws)&&raw.draws>=0?raw.draws:0,sound:raw.sound!==false,guideSeen:raw.guideSeen===true,drama,packs,currentPack,market,gifted,pastLives,nameOverrides,freeUsed,giftDay,trophy,level,skills:readSkills(raw.skills,level.lv),parked,baseLimited:true,chests:Number.isSafeInteger(raw.chests)&&raw.chests>=0?raw.chests:0,pity:readPity(raw.pity,.8,keys),pitySR:readPity(raw.pitySR,.5,keys),urPity};
++}
+ let save=load();
++if(mergeSinglePacks(save))storeSave();
+ const isNamesakeCard=key=>Object.hasOwn(save.nameOverrides,key);
+ const loadCollectedPerson=key=>{const person=applyWish(loadPerson(key),save.cardWishes[key]),name=save.nameOverrides?.[key];return name?{...person,name}:person;};
+@@ -9529,4 +9664,5 @@
+ }
+ const LEVEL_START=[40000,10000,400,20,1],LEVEL_FULL=BASE_CARD_WEIGHTS.slice(),LEVEL_REFERENCE=100,LEVEL_CELLS=10,LEVEL_CHARGE=[1,2,5,10,50];
++const packExp=tier=>LEVEL_CHARGE[tier]+skillValue('study');
+ function originalLevelWeights(lv){
+   const k=.045,t=(1-Math.exp(-k*(lv-1)))/(1-Math.exp(-k*(LEVEL_REFERENCE-1)));
+@@ -11843,5 +11979,5 @@
+ }
+ const serial=p=>`<span class="serial">NO. ${String(p.id).padStart(11,'0')}</span>`;
+-const views={home:byId('homeView'),result:byId('resultView'),binder:byId('binderView'),market:byId('marketView'),trophy:byId('trophyView')};
++const views={home:byId('homeView'),result:byId('resultView'),pack:byId('packOverviewView'),binder:byId('binderView'),market:byId('marketView'),trophy:byId('trophyView')};
+ const stage=byId('stage'),pouch=byId('pouch'),card=byId('personCard'),cardStage=byId('cardStage'),dialog=byId('dialog'),packWrap=byId('packWrap');
+ let screen='home',viewed=null,resultSource='home',binderReturn=null,opening=false,binderFilter=false,binderTier=null,binderPage=0,returnFocus=null;
+@@ -11855,4 +11991,5 @@
+ const savedPending=()=>save.pending?applyWish(loadPerson(save.pending.cards[0]),save.pending.wishId):null;
+ let pending=savedPending(),revealQueue=[],revealTotal=1;
++let packOverview=null;
+ let progress=0,tearFrame=0;
+ const dragThreshold=6;
+@@ -12002,5 +12139,6 @@
+   {const owner=save.pastLives?.[personKey(p)],line=byId('pastLine');line.hidden=!owner;line.textContent=owner?owner+'的前世是：':'';}
+   endCeremony();
+-  const reveal=animate&&!motion.matches;
++  const quickReveal=animate&&source==='home'&&p.tier<skillValue('reveal');
++  const reveal=animate&&!motion.matches&&!quickReveal;
+   const shown=tagsPerRow();
+   const tags=p.tags.slice(0,shown).map(tagMarkup).join('')+(p.tags.length>shown?`<button class="ability-more" data-more-tags>查看更多<b>${p.tags.length}</b></button>`:'');
+@@ -12027,7 +12165,8 @@
+   const portraitBox=card.querySelector('.portrait'),baseCanvas=portraitBox.querySelector('canvas');
+   portrait(baseCanvas,p);
+-  byId('resultBackLabel').textContent=source==='binder'?'返回图鉴':source==='gift'?'返回':'返回开包';
++  byId('resultBack').classList.toggle('pack-return',source==='pack');
++  byId('resultBackLabel').textContent=source==='pack'?skillText('返回整包','Back to pack'):source==='binder'?'返回图鉴':source==='gift'?'返回':'返回开包';
+   updateAgain(source);
+-  ctaRow.hidden=source==='binder'||source==='gift';
++  ctaRow.hidden=source!=='home';
+   byId('shareRow').hidden=source!=='binder'||isNamesakeCard(personKey(p));
+   favoriteState();counters();show('result');
+@@ -12037,5 +12176,8 @@
+   ctaRow.classList.toggle('waiting',reveal);
+   if(reveal)ceremony(p);
+-  else if(source==='home'&&!revealQueue.length)checkTrophies();
++  else{
++    if(quickReveal&&!motion.matches)sfx('reveal',p.tier);
++    if(source==='home'&&!revealQueue.length)checkTrophies();
++  }
+ }
+ if(typeof ResizeObserver==='function')new ResizeObserver(fitCardText).observe(card);
+@@ -12174,5 +12316,5 @@
+   if(tier===4)save.urPity=-1;
+   else if(progress.lv>=LEVEL_REFERENCE&&save.urPity>=0)save.urPity=Math.min(500,save.urPity+1);
+-  const charge=progress.charge+LEVEL_CHARGE[tier];
++  const charge=progress.charge+packExp(tier);
+   progress.lv+=Math.floor(charge/LEVEL_CELLS);
+   progress.charge=charge%LEVEL_CELLS;
+@@ -12482,5 +12624,5 @@
+   const from=progress;
+   const started=performance.now();
+-  const duration=(motion.matches?240:760)*(1-from);
++  const duration=(motion.matches?240:760)*(1-from)*(100-skillValue('tear'))/100;
+   let sparkAt=0;
+   function animate(now){
+@@ -12515,4 +12657,6 @@
+   endCeremony();
+   revealQueue=[];
++  packOverview=null;
++  byId('packOverviewList').replaceChildren();
+   renderCardStack(0);
+   show('home');
+@@ -12549,10 +12693,16 @@
+   if(save.packs[packKey]){save.packs[packKey]--;if(!save.packs[packKey]){delete save.packs[packKey];save.currentPack=ownedPacks()[0]??'base:1';}}
+   save.pending=null;
+-  {const people=[person,...revealQueue];trophyOnPack(packKey,people);pityAfterPack(people);addCharge(people.map(p=>p.tier));}
++  const chestEvery=skillValue('salvage');
++  if(chestEvery&&++save.skills.chestProgress>=chestEvery){
++    save.chests++;
++    save.skills.chestProgress=0;
++  }
++  const people=[person,...revealQueue];
++  trophyOnPack(packKey,people);pityAfterPack(people);addCharge(people.map(p=>p.tier));
+   storeSave();counters();
+   const rect=pouch.getBoundingClientRect();
+   stage.classList.add('opening');
+   pack3d.flyStart=performance.now();wakePack();
+-  const best=Math.max(person.tier,...revealQueue.map(who=>who.tier));
++  const best=Math.max(...people.map(who=>who.tier));
+   window.setTimeout(()=>{
+     stage.classList.remove('opening');
+@@ -12562,5 +12712,8 @@
+     pouch.removeAttribute('aria-busy');
+     try{setTear(0);}catch(e){console.warn('Pack reset interrupted',e);}
+-    try{renderPerson(person,'home',true);}catch(e){console.warn('Card presentation interrupted',e);recoverPackInput();}
++    try{
++      if(people.length>1&&skillRank('overview'))showPackOverview(packKey,people);
++      else renderPerson(person,'home',true);
++    }catch(e){console.warn('Card presentation interrupted',e);recoverPackInput();}
+   },motion.matches?45:470);
+   try{burstFx(rect,best);sfx('burst',best);}catch(e){console.warn('Pack burst interrupted',e);}
+@@ -12618,4 +12771,139 @@
+   dialog.scrollTop=0;
+ }
++byId('dialogClose').addEventListener('click',()=>dialog.close());
++const skillText=(zh,en)=>LANG==='zh'?zh:LANG==='zh-Hant'?tr(zh):en;
++const skillNumber=n=>n.toLocaleString(LANG);
++function renderSkillBalance(){
++  const amount=skillNumber(skillMaterials());
++  const label=skillText('技能','Skills');
++  byId('skillEntryLabel').textContent=label;
++  byId('skillEntryBalance').textContent=amount;
++  byId('skillButton').setAttribute('aria-label',skillText(`技能树，${amount} 份技能材料`,`Skill tree, ${amount} skill materials`));
++  const balance=byId('skillBalance');
++  if(balance)balance.textContent=amount;
++}
++function skillNodeStatus(skill){
++  const rank=skillRank(skill.id),cost=skill.costs[rank];
++  if(cost===undefined)return {state:'max',rank};
++  if(!skillPrerequisiteMet(skill,save.skills.ranks))return {state:'locked',rank,cost};
++  return {state:skillMaterials()<cost?'short':'ready',rank,cost};
++}
++let inspectedSkill;
++function skillNodeMarkup(node){
++  const skill=SKILL_TREE_NODES.get(node.id);
++  const {state,rank}=skillNodeStatus(skill);
++  const mark=state==='locked'?skillText('未解锁','Locked'):state==='max'?'✓':'';
++  return `<li class="map-step">
++    <button type="button" class="map-node" data-inspect-skill="${skill.id}" data-state="${state}"
++      aria-pressed="${skill.id===inspectedSkill}" aria-controls="skillInfo">
++      <b>${skillText(...skill.name)}</b><small>${mark}${mark?' · ':''}${rank}/${skill.costs.length}</small>
++    </button>
++    ${node.children?`<ul class="map-children">${node.children.map(skillNodeMarkup).join('')}</ul>`:''}
++  </li>`;
++}
++function skillDetailMarkup(skill){
++  const {state,rank,cost}=skillNodeStatus(skill);
++  const label=skillText(...skill.name);
++  const effect=level=>skillText(...skill.effect(skill.values[level-1]));
++  const current=rank?effect(rank):skillText('尚未学习','Unlearned');
++  const prerequisite=state==='locked'?skillText(...skill.parent.name):null;
++  const action={
++    ready:rank?skillText('升级','Upgrade'):skillText('学习','Learn'),
++    locked:skillText('未解锁','Locked'),
++    short:skillText('材料不足','Need materials'),
++    max:skillText('已满级','Max rank'),
++  }[state];
++  const price=cost===undefined?'':skillText(`${cost} 份材料`,`${cost} ${cost===1?'material':'materials'}`);
++  const detail=prerequisite?skillText(`需「${prerequisite}」满级`,`Max out ${prerequisite} to unlock`):
++    skill.id==='salvage'&&rank?skillText(`额外宝箱进度 ${Math.min(save.skills.chestProgress,skill.values[rank-1])}/${skill.values[rank-1]}`,`Next chest: ${Math.min(save.skills.chestProgress,skill.values[rank-1])}/${skill.values[rank-1]} packs`):'';
++  return `<div class="skill-detail-head">
++        <h3 id="skillName" tabindex="-1">${label}</h3>
++        <span>${skillText('等级','Rank')} ${rank} / ${skill.values.length}</span>
++      </div>
++      <h4>${skillText('当前效果','Current effect')}</h4><p>${current}</p>
++      ${state!=='max'?`<h4>${skillText('下一级','Next rank')}</h4><p>${effect(rank+1)}</p>`:''}
++      ${detail?`<p class="skill-detail">${detail}</p>`:''}
++      <button type="button" class="skill-action" data-skill="${skill.id}" aria-label="${[action,label,price].filter(Boolean).join(' · ')}" aria-disabled="${state!=='ready'}">
++        <span>${action}</span>${price?`<span>${price}</span>`:''}
++      </button>`;
++}
++function renderSkillNodes(){
++  byId('skillBranches').innerHTML=SKILL_BRANCHES.map(({name,root})=>`
++    <section class="map-branch">
++      <h3>${skillText(...name)}</h3>
++      <ul>${skillNodeMarkup(root)}</ul>
++    </section>`).join('');
++  byId('skillInfo').innerHTML=skillDetailMarkup(SKILL_TREE_NODES.get(inspectedSkill));
++  renderSkillBalance();
++}
++function showSkills(){
++  if(opening||grip||swapping||chestBusy||!levelDialog.hidden||screen!=='home')return;
++  const close=skillText('关闭','Close');
++  byId('dialogClose').setAttribute('aria-label',close);
++  byId('dialogClose').title=close;
++  inspectedSkill=SKILL_BRANCHES[0].root.id;
++  openDialog(skillText('技能树','Skill Tree'),`<div class="skill-tree">
++    <div class="skill-summary">
++      <p>${skillText('技能材料','Skill materials')} <strong id="skillBalance"></strong></p>
++      <p>${skillText('每升一级获得 1 份','Earn 1 each time you level up')}</p>
++    </div>
++    <div class="skill-atlas">
++      <div class="skill-map">
++        <p class="map-caption">${skillText('前置技能满级后，沿连线解锁下一项。','Max out a skill to unlock the next connected skill.')}</p>
++        <div id="skillBranches"></div>
++      </div>
++      <section class="skill-inspector" aria-labelledby="skillName">
++        <button type="button" id="skillBack">‹ ${skillText('返回技能图','Back to map')}</button>
++        <div id="skillInfo"></div>
++        <p id="skillStatus" class="skill-status" role="status"></p>
++      </section>
++    </div>
++  </div>`);
++  renderSkillNodes();
++}
++byId('skillButton').addEventListener('click',showSkills);
++document.addEventListener('langchange',renderSkillBalance);
++dialog.addEventListener('click',event=>{
++  const node=event.target.closest('[data-inspect-skill]');
++  if(node){
++    dialog.querySelector('[aria-pressed="true"][data-inspect-skill]')?.setAttribute('aria-pressed','false');
++    inspectedSkill=node.dataset.inspectSkill;
++    node.setAttribute('aria-pressed','true');
++    byId('skillStatus').textContent='';
++    byId('skillInfo').innerHTML=skillDetailMarkup(SKILL_TREE_NODES.get(inspectedSkill));
++    dialog.querySelector('.skill-atlas').classList.add('inspecting');
++    if(byId('skillBack').offsetWidth)byId('skillName').focus();
++    return;
++  }
++  if(event.target.closest('#skillBack')){
++    dialog.querySelector('.skill-atlas').classList.remove('inspecting');
++    dialog.querySelector(`[data-inspect-skill="${inspectedSkill}"]`).focus();
++    return;
++  }
++  const button=event.target.closest('[data-skill]');
++  const id=button?.dataset.skill,skill=SKILL_TREE_NODES.get(id);
++  if(!skill)return;
++  const {state,rank}=skillNodeStatus(skill);
++  if(state!=='ready')return;
++  const before=save.skills.ranks;
++  const inventory=id==='merge'?{packs:save.packs,currentPack:save.currentPack}:null;
++  save.skills.ranks={...before,[id]:rank+1};
++  if(inventory)save.packs={...save.packs};
++  const merged=inventory&&mergeSinglePacks(save);
++  storeSave();
++  const status=byId('skillStatus');
++  if(storageIssue){
++    save.skills.ranks=before;
++    if(inventory)Object.assign(save,inventory);
++    status.textContent=skillText('未能保存技能，请重试。','Could not save the skill. Try again.');
++    return;
++  }
++  status.textContent=skillText(`「${skillText(...skill.name)}」已升到 ${rank+1} 级`,`${skillText(...skill.name)} reached rank ${rank+1}.`);
++  renderSkillNodes();
++  dialog.querySelector(`[data-skill="${id}"]`).focus({preventScroll:true});
++  if(id==='restock'||id==='shelf')updateMarketDot();
++  if(merged)syncCurrentPack();
++  sfx('tick');
++});
+ function rankPanel(tier,value,place){
+   const rarity=RARITIES[tier];
+@@ -12692,6 +12980,44 @@
+ }
+ 
++function showPackOverview(key,people){
++  revealQueue=[];
++  packOverview={people,selected:null,scrollY:0};
++  const title=byId('packOverviewTitle'),list=byId('packOverviewList');
++  title.textContent=skillText('整包总览','Pack Overview');
++  const amount=skillNumber(people.length);
++  byId('packOverviewCount').textContent=`${tr(packKind(key).name)} · ${skillText(`${amount} 张卡`,`${amount} cards`)}`;
++  byId('packOverviewNextLabel').textContent=tr('下一包');
++  list.innerHTML=people.map((person,i)=>{
++    const grade=RARITIES[person.tier].key;
++    return `<li><article class="binder-card rarity-frame ${grade}">
++      <button type="button" class="binder-open pack-overview-card" data-pack-card="${i}">
++        <span class="thumb"><canvas width="336" height="176" aria-hidden="true"></canvas></span>
++        <span class="pack-overview-meta">
++          <strong>${safe(nameOf(person))}</strong>
++          <span class="pack-overview-grade"><span class="rarity ${grade}">${grade}</span><span>${person.score}</span></span>
++        </span>
++      </button>
++    </article></li>`;
++  }).join('');
++  show('pack');
++  list.querySelectorAll('canvas').forEach((canvas,i)=>portrait(canvas,people[i],false));
++  title.focus({preventScroll:true});
++}
++byId('packOverviewList').addEventListener('click',event=>{
++  const button=event.target.closest('[data-pack-card]');
++  if(!button||!packOverview||screen!=='pack')return;
++  const selected=Number(button.dataset.packCard);
++  packOverview.selected=selected;
++  packOverview.scrollY=window.scrollY;
++  sfx('flip');
++  renderPerson(packOverview.people[selected],'pack');
++});
++byId('packOverviewNext').addEventListener('click',()=>{
++  if(screen!=='pack')return;
++  sfx('tick');prepareNext();
++});
++
+ function canAdvanceResult(){
+-  return screen==='result'&&resultSource!=='binder'&&!dialog.open&&
++  return screen==='result'&&resultSource!=='binder'&&resultSource!=='pack'&&!dialog.open&&
+     !ctaRow.classList.contains('waiting')&&!cardStage.classList.contains('advancing');
+ }
+@@ -12764,5 +13090,13 @@
+   },true);
+ }
+-byId('resultBack').addEventListener('click',()=>{sfx('nav');resultSource==='binder'?showBinder():prepareNext();});
++byId('resultBack').addEventListener('click',()=>{
++  sfx('nav');
++  if(resultSource==='pack'&&packOverview){
++    show('pack');
++    window.scrollTo(0,packOverview.scrollY);
++    byId('packOverviewList').querySelector(`[data-pack-card="${packOverview.selected}"]`)?.focus({preventScroll:true});
++  }else if(resultSource==='binder')showBinder();
++  else prepareNext();
++});
+ byId('homeButton').addEventListener('click',()=>{if(opening||chestBusy||screen==='home')return;sfx('nav');prepareNext();});
+ byId('binderButton').addEventListener('click',()=>{
+@@ -12873,9 +13207,21 @@
+ for(const el of document.querySelectorAll('[data-entry]'))el.innerHTML=ENTRY_ICONS[el.dataset.entry];
+ 
+-/* ---------- market: the shelf resets on each quarter hour ---------- */
++/* ---------- market ---------- */
+ const dayKey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+-const SHELF_INTERVAL=15*60*1000;
+-const shelfSlot=now=>Math.floor(now/SHELF_INTERVAL);
+-const slotKey=now=>'15m#'+shelfSlot(now);
++const MINUTE=60*1000,SHELF_INTERVAL=15*MINUTE;
++function shelfWindow(slot,now){
++  const quarter=Math.floor(now/SHELF_INTERVAL);
++  const interval=skillValue('shelf')*MINUTE;
++  if(!interval)return {slot:`15m#${quarter}`,end:(quarter+1)*SHELF_INTERVAL};
++
++  // Use the saved shelf's start as the anchor, including shelves from unskilled and original saves.
++  const saved=/^(15m|shelf)#(\d+)$/.exec(slot);
++  const anchor=saved?Number(saved[2])*(saved[1]==='15m'?SHELF_INTERVAL:1):now;
++  const elapsed=now-anchor;
++  if(!saved||elapsed<0)return {slot:`shelf#${now}`,end:now+interval};
++  if(elapsed<interval)return {slot,end:anchor+interval};
++  const start=now-elapsed%interval;
++  return {slot:`shelf#${start}`,end:start+interval};
++}
+ const SHELF_WEIGHTS=[[30,'normal'],[12,'blue'],[6,'purple'],[2,'gold']];
+ const shelfKinds=shelf=>Object.keys(PACK_KINDS).filter(k=>PACK_KINDS[k].shelf===shelf);
+@@ -12898,6 +13244,6 @@
+ }
+ function marketState(now=Date.now()){
+-  const slot=slotKey(now);
+   const m=save.market??={slot:'',offers:[],claimed:[],goldClaimLevel:0,baseAt:0};
++  const {slot}=shelfWindow(m.slot,now);
+   if(m.slot!==slot||m.offers.length!==6){m.slot=slot;restock(m);storeSave();}
+   return m;
+@@ -12918,7 +13264,8 @@
+ }
+ const goldTaken=m=>save.level.lv<goldNeed(m);
+-// five basic packs, taken again five minutes after each claim
++// Free basic pack claim, with skill-adjusted quantity and cooldown.
+ const BASE_GIFT='base:1',BASE_GIFT_N=5,BASE_CD=5*60*1000;
+-const baseLeft=m=>Math.max(0,(m.baseAt??0)+BASE_CD-Date.now());
++const baseGiftQuantity=()=>BASE_GIFT_N+skillValue('supplies');
++const baseLeft=m=>Math.max(0,(m.baseAt??0)+BASE_CD*(100-skillValue('restock'))/100-Date.now());
+ function updateMarketDot(){
+   const m=marketState(),free=(goldTaken(m)?0:1)+(baseLeft(m)?0:1)+m.offers.length-m.claimed.length,button=byId('marketButton');
+@@ -12932,5 +13279,5 @@
+   const now=Date.now(),m=marketState(now);
+   if(byId('marketGrid').dataset.slot!==m.slot){renderMarket(m);return;}
+-  const shelfEnd=(shelfSlot(now)+1)*SHELF_INTERVAL;
++  const {end:shelfEnd}=shelfWindow(m.slot,now);
+   const pad=s=>[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(v=>String(v).padStart(2,'0')).join(':');
+   byId('marketTimer').innerHTML=`货架重置 <b>${pad(Math.ceil((shelfEnd-now)/1000))}</b>`;
+@@ -12947,5 +13294,5 @@
+   if(oldCanvas)unmountMiniPack(oldCanvas);
+   box.className='offer free base'+(left?' taken':'');
+-  box.innerHTML=`<div class="offer-pack"><canvas data-mini="${BASE_GIFT}" aria-hidden="true"></canvas></div><div class="free-side"><div class="offer-name">${packKind(BASE_GIFT).name}<span> ×${BASE_GIFT_N}</span></div><p class="market-timer free-timer" id="baseTimer">${left?'':'&nbsp;'}</p><button type="button" class="claim" data-base ${left?'disabled':''}>${left?'已领取':FREE_CLAIM_LABEL}</button></div>`;
++  box.innerHTML=`<div class="offer-pack"><canvas data-mini="${BASE_GIFT}" aria-hidden="true"></canvas></div><div class="free-side"><div class="offer-name">${packKind(BASE_GIFT).name}<span> ×${baseGiftQuantity()}</span></div><p class="market-timer free-timer" id="baseTimer">${left?'':'&nbsp;'}</p><button type="button" class="claim" data-base ${left?'disabled':''}>${left?'已领取':FREE_CLAIM_LABEL}</button></div>`;
+   mountMiniPack(box.querySelector('canvas'),BASE_GIFT,1.1,.05);
+ }
+@@ -13002,5 +13349,6 @@
+   if('base' in button.dataset){
+     if(baseLeft(state))return;
+-    state.baseAt=Date.now();save.packs[BASE_GIFT]=(save.packs[BASE_GIFT]??0)+BASE_GIFT_N;
++    state.baseAt=Date.now();save.packs[BASE_GIFT]=(save.packs[BASE_GIFT]??0)+baseGiftQuantity();
++    mergeSinglePacks(save);
+     storeSave();sfx('claim');trophyBump('market');
+     const offer=animateMarketClaim(button,0);
+@@ -13018,4 +13366,5 @@
+   if((k==='past'||k==='namesake')&&!save.freeUsed.includes(k))save.freeUsed.push(k);
+   save.packs[key]=(save.packs[key]??0)+1;
++  mergeSinglePacks(save);
+   storeSave();sfx('claim');trophyBump('market');
+   const offer=animateMarketClaim(button,SHELF_TIER[shelfOf(key)]??0);
+@@ -13236,5 +13585,161 @@
+     try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='card.png';dialog.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}catch{failed();}
+   },'image/png');
++}
++// ---- save transfer ----
++function showSaveTransfer(event){
++  event.currentTarget.focus({preventScroll:true});
++  const t=skillText;
++  const close=byId('dialogClose');
++  close.setAttribute('aria-label',t('关闭','Close'));
++  close.title=t('关闭','Close');
++  openDialog(t('存档','Saves'),`<div class="save-transfer">
++    <div id="saveOptions">
++      <section aria-labelledby="saveExportTitle">
++        <h3 id="saveExportTitle">${t('导出当前存档','Export current save')}</h3>
++        <div class="save-actions">
++          <button type="button" id="saveCopy">${t('复制到剪贴板','Copy to clipboard')}</button>
++          <button type="button" id="saveDownload">${t('下载文件','Download JSON')}</button>
++        </div>
++        <textarea id="saveCopyText" aria-label="${t('导出的存档文本','Exported save text')}" readonly hidden></textarea>
++      </section>
++      <section aria-labelledby="saveImportTitle">
++        <h3 id="saveImportTitle">${t('导入备份','Import a backup')}</h3>
++        <form id="saveImportForm">
++          <div class="save-actions">
++            <button type="button" id="savePaste">${t('读取剪贴板','Read clipboard')}</button>
++            <button type="button" id="saveChooseFile">${t('选择文件','Choose file')}</button>
++          </div>
++          <input type="file" id="saveFile" accept=".json,.txt,application/json,text/plain" hidden>
++          <textarea id="saveInput" aria-label="${t('存档文本','Save text')}" placeholder="${t('也可以在这里粘贴存档文本','Or paste your save text here')}" spellcheck="false"></textarea>
++          <button type="submit" class="save-primary">${t('检查存档','Review save')}</button>
++        </form>
++        <details class="save-source">
++          <summary>${t('如何从原版取出存档','Get a save from the original website')}</summary>
++          <p>${t('在保存了进度的 100bcards.com 页面中，打开浏览器开发者工具，进入「应用／存储 → 本地存储」。','On the 100bcards.com page where your progress is saved, open developer tools and go to Application or Storage → Local Storage.')}</p>
++          <p>${t(`复制 <code>${STORE}</code> 对应的值，粘贴到上方文本框。`,`Copy the value for <code>${STORE}</code> and paste it into the text box above.`)}</p>
++        </details>
++      </section>
++    </div>
++    <section class="save-confirm" id="saveConfirm" aria-labelledby="saveConfirmTitle" hidden>
++      <h3 id="saveConfirmTitle" tabindex="-1">${t('确认导入','Confirm import')}</h3>
++      <p id="savePreview"></p>
++      <p id="saveSkillPreview"></p>
++      <p>${t('导入会替换此浏览器里的当前进度。','Importing will replace your current progress in this browser.')}</p>
++      <div class="save-actions">
++        <button type="button" id="saveCancel">${t('取消','Cancel')}</button>
++        <button type="button" id="saveApply" class="save-primary">${t('覆盖并导入','Replace and import')}</button>
++      </div>
++    </section>
++    <p id="saveStatus" role="status"></p>
++  </div>`);
++  const options=byId('saveOptions'),confirmPanel=byId('saveConfirm'),status=byId('saveStatus');
++  const input=byId('saveInput'),fileInput=byId('saveFile'),copyField=byId('saveCopyText');
++  const isCurrent=()=>dialog.open&&options.isConnected;
++  let staged=null,attempt=0;
++
++  function preview(text){
++    if(!text.trim()){
++      status.textContent=t('请先粘贴存档文本或选择文件。','Paste save text or choose a file first.');
++      input.focus();
++      return;
++    }
++    let raw,backup;
++    try{
++      raw=JSON.parse(text.trim());
++      if(raw&&Object.hasOwn(raw,STORE))raw=raw[STORE];
++      if(typeof raw==='string')raw=JSON.parse(raw.trim());
++      if(!Array.isArray(raw?.keys)||!raw.keys.every(key=>typeof key==='string')||
++        !Number.isSafeInteger(raw.draws)||raw.draws<0){
++        throw new Error('Invalid save');
++      }
++      backup=readSave(raw);
++    }catch{
++      status.textContent=t('无法识别此存档，请检查是否完整。','This save could not be recognized. Check that the backup is complete.');
++      return;
++    }
++    staged=raw;
++    const level=skillNumber(backup.level.lv),cards=skillNumber(backup.keys.length);
++    const cardLabel=backup.keys.length===1?'card':'cards';
++    byId('savePreview').textContent=t(`备份进度：等级 ${level}，收藏 ${cards} 张卡。`,`Backup progress: level ${level}, ${cards} ${cardLabel} in the collection.`);
++    const materials=skillNumber(skillMaterials(backup));
++    byId('saveSkillPreview').textContent=t(`导入后可用技能材料 ${materials} 份。`,`Skill materials available after import: ${materials}.`);
++    status.textContent='';
++    options.hidden=true;
++    confirmPanel.hidden=false;
++    byId('saveConfirmTitle').focus();
++  }
++  async function readSource(read,failed){
++    const id=++attempt;
++    status.textContent='';
++    let text;
++    try{text=await read();}
++    catch{if(isCurrent()&&id===attempt)failed();return;}
++    if(isCurrent()&&id===attempt)preview(text);
++  }
++  input.addEventListener('input',()=>{attempt++;status.textContent='';});
++  byId('saveImportForm').addEventListener('submit',event=>{
++    event.preventDefault();
++    attempt++;
++    preview(input.value);
++  });
++  byId('savePaste').addEventListener('click',()=>readSource(()=>navigator.clipboard.readText(),()=>{
++    status.textContent=t('无法直接读取剪贴板，请在文本框中手动粘贴。','Clipboard access is unavailable. Paste into the text box instead.');
++    input.focus();
++  }));
++  byId('saveChooseFile').addEventListener('click',()=>fileInput.click());
++  fileInput.addEventListener('change',()=>{
++    const file=fileInput.files[0];
++    fileInput.value='';
++    if(file)readSource(()=>file.text(),()=>{
++      status.textContent=t('无法读取文件，请重新选择。','The file could not be read. Choose it again.');
++    });
++  });
++  byId('saveCancel').addEventListener('click',()=>{
++    staged=null;
++    status.textContent='';
++    confirmPanel.hidden=true;
++    options.hidden=false;
++    byId('savePaste').focus();
++  });
++  byId('saveApply').addEventListener('click',()=>{
++    if(!staged)return;
++    try{localStorage.setItem(STORE,JSON.stringify(staged));}
++    catch{
++      status.textContent=t('无法写入存档，原有进度仍在。','Could not write the save. Your current progress is intact.');
++      return;
++    }
++    staged=null;
++    location.reload();
++  });
++  byId('saveCopy').addEventListener('click',async()=>{
++    const text=JSON.stringify(save);
++    const copied=await copyText(text);
++    if(!isCurrent()||options.hidden)return;
++    status.textContent=copied?t('已复制当前存档。','Current save copied.'):
++      t('自动复制失败，请手动复制选中的文本。','Automatic copy failed. Copy the selected text manually.');
++    copyField.hidden=copied;
++    if(!copied){copyField.value=text;copyField.focus();copyField.select();}
++  });
++  byId('saveDownload').addEventListener('click',async()=>{
++    const data=new Blob([JSON.stringify(save,null,2)],{type:'application/json'});
++    const filename=`100bcards-save-${new Date().toISOString().slice(0,10)}.json`;
++    try{
++      if(hostDownloads){
++        await hostDownloads.save({filename,data});
++      }else{
++        const link=document.createElement('a');
++        const url=URL.createObjectURL(data);
++        link.href=url;link.download=filename;
++        options.appendChild(link);link.click();link.remove();
++        setTimeout(()=>URL.revokeObjectURL(url),4000);
++      }
++      if(isCurrent()&&!options.hidden)status.textContent=t('已请求下载存档文件。','Save file download requested.');
++    }catch{
++      if(isCurrent()&&!options.hidden)status.textContent=t('未能下载存档文件，请重试。','The save file was not downloaded. Try again.');
++    }
++  });
+ }
++Object.assign(I18N.en.words,{'存档':'Saves'});
++byId('saveButton').addEventListener('click',showSaveTransfer);
+ // ---- gift ----
+ const GIFT_DAILY_LIMIT=3;
+@@ -13354,17 +13859,24 @@
+ function renderLevel(){
+   renderDock();renderChest();
++  renderSkillBalance();
+   if(renderLevel.lastLv!==levelShown.lv){renderLevel.lastLv=levelShown.lv;levelNum.textContent=levelShown.lv+' 级';}
+   [...levelBar.children].forEach((cell,i)=>{const on=i<levelShown.charge;cell.classList.toggle('on',on);if(!cellTimers.has(cell)){cell.classList.remove('tint');if(on)paintCell(cell,levelShown.tints[i]??0);else{cell.style.background='';cell.classList.remove('ur');}}});
+ }
+ // the save moves at once; the bar on screen catches up when the player is home
+-function gainExp(tier){
++function gainExp(tier,units=LEVEL_CHARGE[tier]){
+   const L=save.level;L.tints??=[];
+   const up=()=>{L.charge=0;L.lv++;L.tints=[];save.chests=(save.chests??0)+1;}; // every level drops a chest
+-  for(let n=LEVEL_CHARGE[tier]??0;n>0;n--){if(L.charge>=LEVEL_CELLS)up();L.charge++;L.tints.push(tier);}
++  for(let n=units;n>0;n--){if(L.charge>=LEVEL_CELLS)up();L.charge++;L.tints.push(tier);}
+   if(L.charge>=LEVEL_CELLS)up();
+   applyLevel();
+ }
+-const chargeItem=(tier,from,name)=>({tier,from,label:(name??EXP_NAMES[tier])+' exp+'+LEVEL_CHARGE[tier]});
+-function addCharge(tiers){for(const tier of tiers){gainExp(tier);chargeQueue.push(chargeItem(tier,'pack'));}}
++const chargeItem=(tier,from,name,units=LEVEL_CHARGE[tier])=>({tier,from,units,label:(name??EXP_NAMES[tier])+' exp+'+units});
++function addCharge(tiers){
++  for(const tier of tiers){
++    const units=packExp(tier);
++    gainExp(tier,units);
++    chargeQueue.push(chargeItem(tier,'pack',null,units));
++  }
++}
+ function levelUpFx(){
+   levelRow.classList.remove('up');void levelRow.offsetWidth;levelRow.classList.add('up');sfx('levelUp');
+@@ -13422,5 +13934,5 @@
+   const L=save.level;let lv=L.lv,charge=L.charge,tints=(L.tints??=[]).slice();
+   const pending=[...chargeQueue,...activeChargeItems,...dockCharges,...fastTrophyItems].filter(item=>!item.credited);
+-  for(const item of pending.reverse())for(let n=Math.max(0,(LEVEL_CHARGE[item.tier]??0)-(item.filled??0));n>0;n--){if(charge===0){if(lv<=1)break;lv--;charge=LEVEL_CELLS;tints=Array(LEVEL_CELLS).fill(0);}charge--;tints.pop();}
++  for(const item of pending.reverse())for(let n=Math.max(0,item.units-(item.filled??0));n>0;n--){if(charge===0){if(lv<=1)break;lv--;charge=LEVEL_CELLS;tints=Array(LEVEL_CELLS).fill(0);}charge--;tints.pop();}
+   levelShown.lv=lv;levelShown.charge=charge;levelShown.tints=tints;
+ }
+@@ -13433,5 +13945,5 @@
+   // settle those units now as part of the same level, but let their original visuals finish.
+   for(const item of [...chargeQueue,...activeChargeItems,...dockCharges,...fastTrophyItems]){
+-    item.credited=true;item.filled=LEVEL_CHARGE[item.tier]??0;
++    item.credited=true;item.filled=item.units;
+   }
+   clearTimeout(levelSoon);levelSoon=null;
+@@ -13440,5 +13952,5 @@
+   if(levelShown.lv>before){
+     levelFrom=levelFrom===null?before:Math.min(levelFrom,before);
+-    levelUpFx();levelUpDialog();levelFrom=levelShown.lv;
++    levelUpFx();levelUpDialog();if(!dialog.open)levelFrom=levelShown.lv;
+   }else if(levelFrom!==null){levelUpDialog();}
+ }
+@@ -13454,5 +13966,5 @@
+   const now=performance.now(),src=chargeSource('dock');
+   for(const item of exp){
+-    const units=LEVEL_CHARGE[item.tier]??0,count=Math.min(mobileRender?28:54,18+units*2),shades=EXP_SHADES[item.tier];
++    const units=item.units,count=Math.min(mobileRender?28:54,18+units*2),shades=EXP_SHADES[item.tier];
+     item.start=now;item.filled=item.credited?units:0;item.arrived=0;
+     item.parts=Array.from({length:count},(_,i)=>({sx:src.x+(Math.random()-.5)*src.w*.35,sy:src.y+(Math.random()-.5)*8,leave:CHARGE_T.depart*.5*i/count,bend:(Math.random()-.5)*110,size:(1.8+Math.random()*2.4)*(item.tier>=3?1.2:1),color:shades[Math.floor(Math.random()*shades.length)],star:i%3===0,hist:[],done:false}));
+@@ -13468,5 +13980,5 @@
+     const time=performance.now();
+     for(const item of fastTrophyItems){
+-      const t=(time-item.start)/1000,units=LEVEL_CHARGE[item.tier]??0;
++      const t=(time-item.start)/1000,units=item.units;
+       const cell=levelBar.children[Math.min(LEVEL_CELLS-1,levelShown.charge>=LEVEL_CELLS?0:levelShown.charge)].getBoundingClientRect(),tx=cell.x+cell.width/2,ty=cell.y+cell.height/2;
+       for(const p of item.parts){
+@@ -13504,5 +14016,5 @@
+   const T=CHARGE_T,streamAt=T.burst+T.gather+T.hold,items=[];activeChargeItems=items;let clock=0;
+   const take=()=>{const gap=chargeQueue.length>=3?T.gap*.35:T.gap; // a pile of exp at once (several trophies) streams in quicker
+-    while(chargeQueue.length){const item=chargeQueue.shift();items.push({...item,start:Math.max(clock,items.length?items.at(-1).start+gap:0),parts:null,done:false,filled:item.credited?LEVEL_CHARGE[item.tier]:0,arrived:0});}};
++    while(chargeQueue.length){const item=chargeQueue.shift();items.push({...item,start:Math.max(clock,items.length?items.at(-1).start+gap:0),parts:null,done:false,filled:item.credited?item.units:0,arrived:0});}};
+   const finish=()=>{if(epoch!==chargeEpoch)return;for(const item of items)expBubbleGone(item,true);activeChargeItems=[];chargeBusy=false;settle();if(chargeQueue.length)playCharge();else levelUpDialog();};
+   take();
+@@ -13518,5 +14030,5 @@
+       const t=clock-item.start;if(t<0||item.done)continue;
+       if(!item.parts){ // born: a burst out of the entry, and its bubble above it
+-        const src=chargeSource(item.from),units=LEVEL_CHARGE[item.tier],count=Math.min(54,18+units*2),shades=EXP_SHADES[item.tier];
++        const src=chargeSource(item.from),units=item.units,count=Math.min(54,18+units*2),shades=EXP_SHADES[item.tier];
+         item.parts=Array.from({length:count},(_,i)=>{const ang=-Math.PI/2+(Math.random()-.5)*2.4;return {sx:src.x+(Math.random()-.5)*src.w*.4,sy:src.y,vx:Math.cos(ang),vy:Math.sin(ang),reach:40+Math.random()*60,
+           spin:(Math.random()<.5?-1:1)*(1.2+Math.random()*1.4),phase:Math.random()*TAU,orbit:.75+Math.random()*.55,
+@@ -13549,5 +14061,5 @@
+       }
+       // the bar fills as the stream lands, one cell per share of the motes
+-      const units=LEVEL_CHARGE[item.tier],due=Math.floor(item.arrived/item.count*units+1e-6);
++      const units=item.units,due=Math.floor(item.arrived/item.count*units+1e-6);
+       while(item.filled<Math.min(units,due)){item.filled++;levelUnit(item.tier);sfx('cell',(levelShown.charge+LEVEL_CELLS-1)%LEVEL_CELLS);
+         const c=levelBar.children[(levelShown.charge+LEVEL_CELLS-1)%LEVEL_CELLS].getBoundingClientRect();
+@@ -13560,5 +14072,5 @@
+       levelSoon=null;if(screen!=='home'||levelShown.charge<LEVEL_CELLS)return;
+       levelShown.charge=0;levelShown.tints=[];levelShown.lv++;[...levelBar.children].forEach(clearTint);renderLevel();levelUpFx();
+-      levelFrom??=levelShown.lv-1;levelUpDialog();levelFrom=levelShown.lv;
++      levelFrom??=levelShown.lv-1;levelUpDialog();if(!dialog.open)levelFrom=levelShown.lv;
+     },250);
+     if(items.length&&items.every(item=>item.done)&&!chargeQueue.length){setTimeout(finish,1050);return false;}
+@@ -13588,5 +14100,5 @@
+ const levelDialog=byId('levelDialog');
+ function levelUpDialog(){
+-  if(screen!=='home'||opening||grip){blockForLevel(false);return;} // shown the next time the player is home
++  if(screen!=='home'||opening||grip||dialog.open){blockForLevel(false);return;} // shown the next time the player is home
+   const open=!levelDialog.hidden&&levelDialogFrom!==null,from=open?levelDialogFrom:levelFrom,to=levelShown.lv;levelFrom=null;
+   if(from===null||to<=from){if(!open)blockForLevel(false);return;}
+@@ -13599,4 +14111,5 @@
+     <div class="lu-rows">${RARITIES.map((r,i)=>{const a=oddsPct(before,i),b=oddsPct(after,i),up=after[i]/after.reduce((x,y)=>x+y,0)>before[i]/before.reduce((x,y)=>x+y,0);
+       return `<div class="lu-row${a===b?' same':up?' up':' down'}" style="--i:${i}"><span class="rarity ${r.key}">${r.key}</span><span class="lu-a">${a}</span><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M1 5h11M9 1.500l4 3.500-4 3.500" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="lu-b">${b}</b></div>`;}).join('')}</div>
++    <p class="skill-level-reward">${skillText(`+${to-from} 份技能材料`,`+${to-from} skill ${to-from===1?'material':'materials'}`)}</p>
+     <button type="button" class="lu-ok" id="levelDialogOk">太棒了！</button>`;
+   if(!open){levelDialog.hidden=false;void levelDialog.offsetWidth;levelDialog.classList.add('in');sfx('levelParty');}
+@@ -13607,4 +14120,5 @@
+   sfx('nav');levelDialogFrom=levelDialogTo=null;levelDialog.classList.remove('in');levelDialog.hidden=true;blockForLevel(false);
+ });
++dialog.addEventListener('close',()=>{if(levelFrom!==null&&levelDialog.hidden)levelUpDialog();});
+ function showOdds(){
+   const weights=levelWeights(save.level.lv);
+@@ -13711,4 +14225,5 @@
+   chestBurst(to.rect.x+to.rect.w/2,to.rect.y+to.rect.h/2,tier,!!to.big);
+   sfx('flip');
++  if(mergeSinglePacks(save,chestIncoming)){storeSave();syncCurrentPack();}
+ }
+ function setChestLock(on){chestBusy=on;document.body.classList.toggle('chest-collecting',on);if(on)levelChest.setAttribute('aria-busy','true');else levelChest.removeAttribute('aria-busy');}
+@@ -13732,5 +14247,7 @@
+   clearTimeout(chestLaunch.lid);levelChest.classList.remove('pop');chestIncoming={};chestUnlaunched=0;setChestLock(false);
+   // All accepted rewards were already committed to the existing save before animation.
+-  renderTray();renderPile();renderChest();
++  if(mergeSinglePacks(save)){storeSave();syncCurrentPack();}
++  else{renderTray();renderPile();}
++  renderChest();
+ }
+ function chestLaunch(key){

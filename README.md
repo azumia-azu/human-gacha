@@ -2,10 +2,12 @@
 
 Human Gacha 在 [100bcards.com 首页](https://100bcards.com/) 增加技能树、开包与市场强化，以及存档导入导出。脚本沿用原站浏览器存档。
 
+项目的 [首页](index.html) 提供本地存档备份和安装指引。要找旧版本地存档，请使用之前运行旧版的地址和端口打开新首页。在首页下载 JSON 后，可在 100bcards.com 底栏的「存档」中导入。
+
 ## 安装
 
 1. 安装 Tampermonkey（油猴），并在扩展设置中启用用户脚本运行权限。
-2. 在油猴面板新建脚本，用 [`human-gacha.user.js`](human-gacha.user.js) 的全部内容替换模板并保存。
+2. 从项目首页点击「安装脚本」并在油猴确认。也可以在油猴面板新建脚本，用 [`human-gacha.user.js`](human-gacha.user.js) 的全部内容替换模板并保存。
 3. 打开或刷新 [100bcards.com](https://100bcards.com/)。底栏会显示「存档」，开过首包后，等级条旁会显示「技能」。
 
 脚本启动时会读取原站首页并应用补丁。如果原站更新导致补丁无法匹配，页面会自动回到原版。也可以在油猴面板停用脚本后刷新。切回原版前，请先导出备份，原版重新保存时会丢弃技能等级等扩展字段。
@@ -38,8 +40,8 @@ Human Gacha 在 [100bcards.com 首页](https://100bcards.com/) 增加技能树�
 
 ## 修改入口
 
-`index.html` 和 `skills.css` 用于维护技能和存档功能。修改后用 Node.js 20+ 执行 `node tools/build-userscript.mjs`，重新生成 `human-gacha.user.js`，并在油猴中更新脚本。构建以 2026-12-02 的原站首页为基准。原站首页变化时，构建会停止并提示检查上游变动。也可以将该版本的原站 HTML 文件路径作为构建命令的参数。
+`index.html` 和 `save-tool.js` 实现独立的存档工具及安装页，可用任意静态服务器打开。例如在项目目录执行 `python3 -m http.server 8765 --bind 127.0.0.1`，再访问 `http://127.0.0.1:8765/`。
 
-在 `index.html` 搜索 `SKILL_BRANCHES` 可调整依赖树、技能效果和费用。`readSkills` 负责读档，`renderSkillNodes` 负责技能树弹窗，`skillMaterials` 计算余额，`mergeSinglePacks` 处理合包，`showPackOverview` 渲染整包结果。
+`tools/homepage.patch` 和 `skills.css` 用于维护油猴脚本。修改后用 Node.js 20+ 执行 `node tools/build-userscript.mjs`，重新生成 `human-gacha.user.js`，并在油猴中更新脚本。构建以 2026-12-02 的原站首页为基准。原站首页变化时，构建会停止并提示检查上游变动。也可以将该版本的原站 HTML 文件路径作为构建命令的参数。
 
-游戏原有逻辑可搜索 `baseIdentityOf`（人物生成）、`snapshot`（卡片属性）、`drawFromPack`（抽卡与保底）、`createPending` / `finishPack`（开包）、`storeSave`（本地存档）、`portrait` / `initPack3d`（绘制）和 `giftPicture`（分享）。
+在 `tools/homepage.patch` 搜索 `SKILL_BRANCHES` 可调整技能依赖、效果和费用。`readSkills` 负责读档，`mergeSinglePacks` 处理合包，`showPackOverview` 渲染整包结果。

@@ -1,8 +1,5 @@
-import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFile, writeFile } from 'node:fs/promises';
 
 const homepage = 'https://100bcards.com/';
 const upstreamHash = 'f1f23f09e896827edbe0f6c487dee24bbeb2b27ff33d8fae70dc4fd04f7c570f';
@@ -87,25 +84,22 @@ if (createHash('sha256').update(upstream).digest('hex') !== upstreamHash) {
   throw new Error('Homepage differs from the pinned snapshot. Review upstream changes before rebuilding.');
 }
 
-const [local, css] = await Promise.all([
-  readFile(asset('index.html'), 'utf8'),
+const [diff, css] = await Promise.all([
+  readFile(asset('tools/homepage.patch'), 'utf8'),
   readFile(asset('skills.css'), 'utf8'),
 ]);
 const stylesheet = '<link rel="stylesheet" href="skills.css">';
-if (!local.includes(stylesheet)) throw new Error('The local skill stylesheet link is missing.');
-const target = local.replace(stylesheet, `<style id="human-gacha-skills">\n${css.trimEnd()}\n</style>`);
-const temp = await mkdtemp(join(tmpdir(), 'human-gacha-build-'));
-try {
-  const upstreamFile = join(temp, 'upstream.html');
-  const targetFile = join(temp, 'target.html');
-  await Promise.all([writeFile(upstreamFile, upstream), writeFile(targetFile, target)]);
-  const diff = spawnSync('diff', ['-U', '2', upstreamFile, targetFile], { encoding: 'utf8' });
-  if (diff.error) throw diff.error;
-  if (diff.status !== 1) throw new Error(`Expected a patch from diff, got ${diff.status}: ${diff.stderr}`);
-  const hunks = readHunks(diff.stdout);
-  if (applyPatches(upstream, hunks) !== target) throw new Error('Patch does not reproduce the local changes.');
+const patches = readHunks(diff);
+if (patches.filter(([, after]) => after.includes(stylesheet)).length !== 1) {
+  throw new Error('Expected one skill stylesheet link in the homepage patch.');
+}
+const hunks = patches.map(([before, after]) => [
+  before,
+  after.replace(stylesheet, () => `<style id="human-gacha-skills">\n${css.trimEnd()}\n</style>`),
+]);
+applyPatches(upstream, hunks);
 
-  const script = `// ==UserScript==
+const script = `// ==UserScript==
 // @name         Human Gacha for 100bcards.com
 // @namespace    https://github.com/azumia-azu/human-gacha
 // @version      1.0.0
@@ -130,8 +124,5 @@ ${hunks.map(hunk => `  ${JSON.stringify(hunk)}`).join(',\n')}
 ], applyPatches);
 })();
 `;
-  await writeFile(asset('human-gacha.user.js'), script);
-  console.log(`Built human-gacha.user.js (${hunks.length} patches, ${Buffer.byteLength(script)} bytes)`);
-} finally {
-  await rm(temp, { recursive: true, force: true });
-}
+await writeFile(asset('human-gacha.user.js'), script);
+console.log(`Built human-gacha.user.js (${hunks.length} patches, ${Buffer.byteLength(script)} bytes)`);
