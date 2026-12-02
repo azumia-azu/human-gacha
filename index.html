@@ -1253,8 +1253,11 @@ html.tab-layout #frame>main>section:not(#homeView){flex-shrink:0;padding-top:12p
   color:var(--ink);background:#fffdf8;border:1px solid #947b55;border-radius:10px;font:inherit;font-size:16px;
 }
 .save-transfer [hidden]{display:none}
-.save-transfer textarea:focus-visible,.save-transfer button:focus-visible,#saveButton:focus-visible{outline:2px solid #694514;outline-offset:2px}
+.save-transfer textarea:focus-visible,.save-transfer button:focus-visible,.save-source summary:focus-visible,#saveButton:focus-visible{outline:2px solid #694514;outline-offset:2px}
 .save-transfer textarea::placeholder{color:#625549}
+.save-source{margin-top:8px;color:#625549}
+.save-source summary{min-height:44px;padding:11px 0;color:#694514;cursor:pointer}
+.save-source code{overflow-wrap:anywhere}
 .save-transfer [role="status"]:empty{display:none}
 .save-transfer [role="status"]{color:#694514}
 .save-transfer .save-confirm .save-actions{margin-top:16px}
@@ -9562,10 +9565,10 @@ function readSkills(raw,level){
 }
 const skillRank=(id,skills=save.skills)=>skills.ranks[id]??0;
 const skillValue=(id,skills=save.skills)=>SKILL_TREE_NODES.get(id).values[skillRank(id,skills)-1]??0;
-function skillMaterials(){
+function skillMaterials(state=save){
   // One material per level since level 1, including levels earned before the skill tree existed.
-  let balance=save.level.lv-1;
-  for(const [id,{costs}] of SKILL_TREE_NODES)for(const cost of costs.slice(0,skillRank(id)))balance-=cost;
+  let balance=state.level.lv-1;
+  for(const [id,{costs}] of SKILL_TREE_NODES)for(const cost of costs.slice(0,skillRank(id,state.skills)))balance-=cost;
   return balance;
 }
 function mergeSinglePacks(state,incoming){
@@ -13595,11 +13598,17 @@ function showSaveTransfer(event){
           <textarea id="saveInput" aria-label="${t('存档文本','Save text')}" placeholder="${t('也可以在这里粘贴存档文本','Or paste your save text here')}" spellcheck="false"></textarea>
           <button type="submit" class="save-primary">${t('检查存档','Review save')}</button>
         </form>
+        <details class="save-source">
+          <summary>${t('如何从原版取出存档','Get a save from the original website')}</summary>
+          <p>${t('在保存了进度的 100bcards.com 页面中，打开浏览器开发者工具，进入「应用／存储 → 本地存储」。','On the 100bcards.com page where your progress is saved, open developer tools and go to Application or Storage → Local Storage.')}</p>
+          <p>${t(`复制 <code>${STORE}</code> 对应的值，粘贴到上方文本框。`,`Copy the value for <code>${STORE}</code> and paste it into the text box above.`)}</p>
+        </details>
       </section>
     </div>
     <section class="save-confirm" id="saveConfirm" aria-labelledby="saveConfirmTitle" hidden>
       <h3 id="saveConfirmTitle" tabindex="-1">${t('确认导入','Confirm import')}</h3>
       <p id="savePreview"></p>
+      <p id="saveSkillPreview"></p>
       <p>${t('导入会替换此浏览器里的当前进度。','Importing will replace your current progress in this browser.')}</p>
       <div class="save-actions">
         <button type="button" id="saveCancel">${t('取消','Cancel')}</button>
@@ -13621,7 +13630,9 @@ function showSaveTransfer(event){
     }
     let raw,backup;
     try{
-      raw=JSON.parse(text);
+      raw=JSON.parse(text.trim());
+      if(raw&&Object.hasOwn(raw,STORE))raw=raw[STORE];
+      if(typeof raw==='string')raw=JSON.parse(raw.trim());
       if(!Array.isArray(raw?.keys)||!raw.keys.every(key=>typeof key==='string')||
         !Number.isSafeInteger(raw.draws)||raw.draws<0){
         throw new Error('Invalid save');
@@ -13633,7 +13644,10 @@ function showSaveTransfer(event){
     }
     staged=raw;
     const level=skillNumber(backup.level.lv),cards=skillNumber(backup.keys.length);
-    byId('savePreview').textContent=t(`备份进度：等级 ${level}，收藏 ${cards} 张卡。`,`Backup progress: level ${level}, ${cards} cards in the collection.`);
+    const cardLabel=backup.keys.length===1?'card':'cards';
+    byId('savePreview').textContent=t(`备份进度：等级 ${level}，收藏 ${cards} 张卡。`,`Backup progress: level ${level}, ${cards} ${cardLabel} in the collection.`);
+    const materials=skillNumber(skillMaterials(backup));
+    byId('saveSkillPreview').textContent=t(`导入后可用技能材料 ${materials} 份。`,`Skill materials available after import: ${materials}.`);
     status.textContent='';
     options.hidden=true;
     confirmPanel.hidden=false;
