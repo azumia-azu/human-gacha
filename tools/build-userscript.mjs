@@ -1,39 +1,29 @@
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
+import { applyPatches, compileGroups } from './compatibility.mjs';
+import { createSaveSupport, mountSaveDownload } from './save-support.mjs';
 
 const homepage = 'https://100bcards.com/';
-const upstreamHash = '9aba76c6c0218c3e2f47db7c8526cacf0100c5b3c894da7aacf39f43f8f393e7';
+const upstreamHash = '2001ab26f70528e8ad93000c1ebb861346ec88e3b996b069d484db20e5434f9f';
 const asset = name => new URL(`../${name}`, import.meta.url);
 
-// Each hunk must match exactly once and in order. Never run a partially patched page.
-function applyPatches(source, hunks) {
-  let cursor = 0;
-  const parts = [];
-  for (const [index, [before, after]] of hunks.entries()) {
-    const start = source.indexOf(before);
-    if (start < cursor || source.indexOf(before, start + 1) !== -1) {
-      throw new Error(`Homepage patch ${index + 1} has no unique match in order`);
-    }
-    parts.push(source.slice(cursor, start), after);
-    cursor = start + before.length;
-  }
-  parts.push(source.slice(cursor));
-  return parts.join('');
-}
-
-async function loadUserscript(hunks, patch) {
+async function loadUserscript(groups) {
   if (location.pathname !== '/' || window.top !== window) return;
+  if (document.querySelector('#human-gacha-skills')) return;
 
+  const saves = createSaveSupport(localStorage);
+  saves.capture();
   const skipOnce = 'human-gacha:load-original-once';
   if (sessionStorage.getItem(skipOnce)) {
     sessionStorage.removeItem(skipOnce);
+    mountSaveDownload(saves);
     return;
   }
 
-  if (document.querySelector('#human-gacha-skills')) return;
   // Userscripts can inject after <body> appears. The game sets data-screen when its inline script runs.
   if (document.readyState !== 'loading' || document.body?.hasAttribute('data-screen')) {
     console.warn('[Human Gacha] The userscript arrived after the game had already started.');
+    mountSaveDownload(saves);
     return;
   }
 
@@ -46,9 +36,14 @@ async function loadUserscript(hunks, patch) {
     });
     if (!response.ok) throw new Error(`Homepage returned HTTP ${response.status}`);
     const source = await response.text();
-    const html = patch(source, hunks);
+    const { html, enabled, unavailable } = applyPatches(source, groups);
+    for (const { id, reason } of unavailable) {
+      console.warn(`[Human Gacha] ${id} disabled (${reason}).`);
+    }
+    if (!enabled.skills) throw new Error('The skill core did not match this homepage.');
     if (document.body?.hasAttribute('data-screen')) {
       console.warn('[Human Gacha] The game started before the userscript could replace it.');
+      mountSaveDownload(saves);
       return;
     }
     document.open();
@@ -61,26 +56,13 @@ async function loadUserscript(hunks, patch) {
   }
 }
 
-function readHunks(diff) {
-  const hunks = [];
-  let hunk;
-  for (const line of diff.split('\n').slice(2, -1)) {
-    if (line.startsWith('@@ ')) {
-      hunk = ['', ''];
-      hunks.push(hunk);
-      continue;
-    }
-    if (!hunk || ![' ', '+', '-'].includes(line[0])) {
-      throw new Error(`Unexpected diff line: ${line}`);
-    }
-    const text = `${line.slice(1)}\n`;
-    if (line[0] !== '+') hunk[0] += text;
-    if (line[0] !== '-') hunk[1] += text;
-  }
-  return hunks;
-}
-
 const [snapshot] = process.argv.slice(2);
+const [diff, css] = await Promise.all([
+  readFile(asset('tools/homepage.patch'), 'utf8'),
+  readFile(asset('skills.css'), 'utf8'),
+]);
+const groups = compileGroups(diff, css, createSaveSupport.toString());
+
 let upstream;
 if (snapshot) {
   upstream = await readFile(snapshot, 'utf8');
@@ -92,29 +74,23 @@ if (snapshot) {
   if (!response.ok) throw new Error(`Homepage returned HTTP ${response.status}`);
   upstream = await response.text();
 }
+const { unavailable } = applyPatches(upstream, groups);
+const details = unavailable.map(({ id, reason }) => `${id}: ${reason}`).join('\n');
 if (createHash('sha256').update(upstream).digest('hex') !== upstreamHash) {
-  throw new Error('Homepage differs from the pinned snapshot. Review upstream changes before rebuilding.');
+  throw new Error(`Homepage differs from the pinned snapshot. Review upstream changes before rebuilding.${details ? `\n${details}` : ''}`);
 }
+if (details) throw new Error(details);
 
-const [diff, css] = await Promise.all([
-  readFile(asset('tools/homepage.patch'), 'utf8'),
-  readFile(asset('skills.css'), 'utf8'),
-]);
-const stylesheet = '<link rel="stylesheet" href="skills.css">';
-const patches = readHunks(diff);
-if (patches.filter(([, after]) => after.includes(stylesheet)).length !== 1) {
-  throw new Error('Expected one skill stylesheet link in the homepage patch.');
-}
-const hunks = patches.map(([before, after]) => [
-  before,
-  after.replace(stylesheet, () => `<style id="human-gacha-skills">\n${css.trimEnd()}\n</style>`),
-]);
-applyPatches(upstream, hunks);
+const serializedGroups = groups.map(({ id, requires, rules }) => `  {
+    id: ${JSON.stringify(id)}, requires: ${JSON.stringify(requires ?? [])}, rules: [
+${rules.map(rule => `      ${JSON.stringify(rule)}`).join(',\n')}
+    ],
+  }`).join(',\n');
 
 const script = `// ==UserScript==
 // @name         Human Gacha for 100bcards.com
 // @namespace    https://github.com/azumia-azu/human-gacha
-// @version      1.0.2
+// @version      1.1.0
 // @description  Adds the Human Gacha skill tree and save transfer to 100bcards.com.
 // @match        https://100bcards.com/*
 // @run-at       document-start
@@ -130,12 +106,16 @@ const script = `// ==UserScript==
 
 ${applyPatches.toString()}
 
+${createSaveSupport.toString()}
+
+${mountSaveDownload.toString()}
+
 ${loadUserscript.toString()}
 
 void loadUserscript([
-${hunks.map(hunk => `  ${JSON.stringify(hunk)}`).join(',\n')}
-], applyPatches);
+${serializedGroups}
+]);
 })();
 `;
 await writeFile(asset('human-gacha.user.js'), script);
-console.log(`Built human-gacha.user.js (${hunks.length} patches, ${Buffer.byteLength(script)} bytes)`);
+console.log(`Built human-gacha.user.js (${groups.length} groups, ${Buffer.byteLength(script)} bytes)`);

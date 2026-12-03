@@ -12,7 +12,9 @@ Human Gacha 在 [100bcards.com 首页](https://100bcards.com/) 增加技能树�
 
 iOS Safari 可使用 Userscripts 扩展。将完整的 `human-gacha.user.js` 文件放进 Userscripts 选定的脚本目录，在 Safari 中启用扩展并允许它访问 `100bcards.com`，然后重新加载首页。底栏出现「存档」就说明脚本已加载。
 
-脚本启动时会读取原站首页并应用补丁。如果原站更新导致补丁无法匹配，页面会自动回到原版。也可以在油猴面板停用脚本后刷新。切回原版前，请先导出备份，原版重新保存时会丢弃技能等级等扩展字段。
+脚本启动时会读取原站首页并检查技能核心、开包、市场和自动合包。部分功能失配时，技能树会标记暂不可用的技能，已经学习的等级仍会保留。技能核心失配时，页面会自动回到原版，仍可点击底栏的「下载存档」。底栏位置变动时，这个入口会显示在右上角。
+
+新版脚本在载入旧存档和保存进度时会单独保留技能数据。原站在降级期间重新保存时，下载的存档会包含最新的原站进度和已保留的技能数据。升级后建议先打开一次原站，让新版脚本读取旧进度。
 
 ## 存档备份
 
@@ -44,6 +46,8 @@ iOS Safari 可使用 Userscripts 扩展。将完整的 `human-gacha.user.js` 文
 
 `index.html` 和 `save-tool.js` 实现独立的存档工具及安装页，可用任意静态服务器打开。例如在项目目录执行 `python3 -m http.server 8765 --bind 127.0.0.1`，再访问 `http://127.0.0.1:8765/`。
 
-`tools/homepage.patch` 和 `skills.css` 用于维护油猴脚本。修改后用 Node.js 20+ 执行 `node tools/build-userscript.mjs`，重新生成 `human-gacha.user.js`，并在油猴中更新脚本。构建以 2026-12-02 的原站首页为基准。原站首页变化时，构建会停止并提示检查上游变动。也可以将该版本的原站 HTML 文件路径作为构建命令的参数。
+`tools/homepage.patch` 和 `skills.css` 用于维护油猴脚本，`tools/compatibility.mjs` 定义功能组和匹配规则。修改后用 Node.js 20+ 执行 `node tools/build-userscript.mjs`，重新生成 `human-gacha.user.js`，并在油猴中更新脚本。构建以 2026-12-03 的原站首页为基准。原站首页变化时，构建会停止并列出检测到的失配组，也可以将已固定版本的原站 HTML 路径作为构建参数。浏览器控制台会以 `[Human Gacha]` 为前缀报告停用的功能组和失配位置。
+
+运行 `node --test tools/compatibility.test.mjs` 检查原站样式变动、分组降级和存档保留。
 
 在 `tools/homepage.patch` 搜索 `SKILL_BRANCHES` 可调整技能依赖、效果和费用。`readSkills` 负责读档，`mergeSinglePacks` 处理合包，`showPackOverview` 渲染整包结果。

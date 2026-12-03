@@ -98,7 +98,7 @@
 +  if(!animate||motion.matches)return;
    pxLive.set(canvas,{scene,visible:true,gone:0});pxSeen?.observe(canvas);
    if(!pxTimer)pxTimer=setInterval(pxTick,110);
-@@ -9499,4 +9547,100 @@
+@@ -9499,4 +9547,101 @@
  }
  const BASIC_PACK='base:1',BASE_START=10;
 +const SKILL_BRANCHES=[
@@ -176,6 +176,7 @@
 +  return balance;
 +}
 +function mergeSinglePacks(state,incoming){
++  if(!humanGachaSkillEnabled('merge'))return false;
 +  const size=skillValue('merge',state.skills);
 +  if(!size)return false;
 +  let changed=false;
@@ -199,8 +200,17 @@
 +}
  // a pity that was never saved belongs to a player who started before it existed: off
  const readPity=(p,cap,keys)=>p&&typeof p==='object'&&!p.off?{off:false,boost:Math.max(0,Math.min(cap,Number(p.boost)||0))}:{off:p?true:keys.length>0,boost:0};
-@@ -9507,52 +9651,61 @@
+@@ -9507,53 +9651,78 @@
  }
++const humanGachaSaves=__HUMAN_GACHA_SAVE_SUPPORT__(localStorage);
++const humanGachaCapabilities=__HUMAN_GACHA_CAPABILITIES__;
++const humanGachaSkillEnabled=id=>id==='merge'?humanGachaCapabilities.merge:
++  ['restock','supplies','baseReserve','shelf','shelfReserve'].includes(id)?humanGachaCapabilities.market:humanGachaCapabilities.packs;
++const humanGachaOriginalStoreSave=storeSave;
++storeSave=function(){
++  humanGachaOriginalStoreSave();
++  if(!storageIssue)humanGachaSaves.remember(save);
++};
  function load(){
 -  const fresh={keys:[],favorites:[],pending:null,draws:0,sound:true,guideSeen:false,wishHistory:[],cardWishes:{},drama:dramaState(),packs:{'base:1':BASE_START},baseLimited:true,chests:0,pity:{off:false,boost:0},pitySR:{off:false,boost:0},urPity:0,currentPack:'base:1',market:null,gifted:[],pastLives:{},nameOverrides:{},freeUsed:[],giftDay:null,trophy:null,level:{lv:1,charge:0},parked:{}};
    try{
@@ -243,8 +253,17 @@
 -        pending=null;
 -      }
 -    }
+-    hadArchiveSave=typeof raw==='object'&&!Array.isArray(raw);
 -    return {keys,favorites,wishHistory,cardWishes,pending,draws:Number.isSafeInteger(raw.draws)&&raw.draws>=0?raw.draws:0,sound:raw.sound!==false,guideSeen:raw.guideSeen===true,drama,packs,currentPack,market,gifted,pastLives,nameOverrides,freeUsed,giftDay,trophy,level,parked,baseLimited:true,chests:Number.isSafeInteger(raw.chests)&&raw.chests>=0?raw.chests:0,pity:readPity(raw.pity,.8,keys),pitySR:readPity(raw.pitySR,.5,keys),urPity};
-+    if(raw)return readSave(raw);
++    if(raw){
++      const loaded=readSave(humanGachaSaves.restore(raw));
++      if(!humanGachaCapabilities.market&&loaded.market){
++        delete loaded.market.baseReserve;
++        delete loaded.market.shelfReserve;
++      }
++      if(typeof hadArchiveSave!=='undefined')hadArchiveSave=typeof raw==='object'&&!Array.isArray(raw);
++      return loaded;
++    }
    }catch{
      storageIssue=true;
 -    return fresh;
@@ -407,7 +426,7 @@
 +      else renderPerson(person,'home',true);
      }catch(e){console.warn('Card presentation interrupted',e);recoverPackInput();}
    },motion.matches?45:470);
-@@ -12861,4 +13032,146 @@
+@@ -12861,4 +13032,148 @@
    dialog.scrollTop=0;
  }
 +byId('dialogClose').addEventListener('click',()=>dialog.close());
@@ -424,6 +443,7 @@
 +}
 +function skillNodeStatus(skill){
 +  const rank=skillRank(skill.id),cost=skill.costs[rank];
++  if(!humanGachaSkillEnabled(skill.id))return {state:'unavailable',rank};
 +  if(cost===undefined)return {state:'max',rank};
 +  if(!skillPrerequisiteMet(skill,save.skills.ranks))return {state:'locked',rank,cost};
 +  return {state:skillMaterials()<cost?'short':'ready',rank,cost};
@@ -452,6 +472,7 @@
 +    locked:skillText('未解锁','Locked'),
 +    short:skillText('材料不足','Need materials'),
 +    max:skillText('已满级','Max rank'),
++    unavailable:skillText('等待适配源站','Unavailable on this version'),
 +  }[state];
 +  const price=cost===undefined?'':skillText(`${cost} 份材料`,`${cost} ${cost===1?'material':'materials'}`);
 +  const detail=prerequisite?skillText(`需「${prerequisite}」满级`,`Max out ${prerequisite} to unlock`):
@@ -461,7 +482,7 @@
 +        <span>${skillText('等级','Rank')} ${rank} / ${skill.values.length}</span>
 +      </div>
 +      <h4>${skillText('当前效果','Current effect')}</h4><p>${current}</p>
-+      ${state!=='max'?`<h4>${skillText('下一级','Next rank')}</h4><p>${effect(rank+1)}</p>`:''}
++      ${cost!==undefined?`<h4>${skillText('下一级','Next rank')}</h4><p>${effect(rank+1)}</p>`:''}
 +      ${detail?`<p class="skill-detail">${detail}</p>`:''}
 +      <button type="button" class="skill-action" data-skill="${skill.id}" aria-label="${[action,label,price].filter(Boolean).join(' · ')}" aria-disabled="${state!=='ready'}">
 +        <span>${action}</span>${price?`<span>${price}</span>`:''}
@@ -806,7 +827,7 @@
 +  mergeSinglePacks(save);
    storeSave();sfx('claim');trophyBump('market');
    const offer=animateMarketClaim(button,SHELF_TIER[shelfOf(key)]??0);
-@@ -13482,4 +13930,160 @@
+@@ -13482,4 +13930,161 @@
    },'image/png');
  }
 +// ---- save transfer ----
@@ -932,11 +953,12 @@
 +      status.textContent=t('无法写入存档，原有进度仍在。','Could not write the save. Your current progress is intact.');
 +      return;
 +    }
++    humanGachaSaves.remember(staged);
 +    staged=null;
 +    location.reload();
 +  });
 +  byId('saveCopy').addEventListener('click',async()=>{
-+    const text=JSON.stringify(save);
++    const text=JSON.stringify(humanGachaSaves.restore(save));
 +    const copied=await copyText(text);
 +    if(!isCurrent()||options.hidden)return;
 +    status.textContent=copied?t('已复制当前存档。','Current save copied.'):
@@ -945,7 +967,7 @@
 +    if(!copied){copyField.value=text;copyField.focus();copyField.select();}
 +  });
 +  byId('saveDownload').addEventListener('click',async()=>{
-+    const data=new Blob([JSON.stringify(save,null,2)],{type:'application/json'});
++    const data=new Blob([JSON.stringify(humanGachaSaves.restore(save),null,2)],{type:'application/json'});
 +    const filename=`100bcards-save-${new Date().toISOString().slice(0,10)}.json`;
 +    try{
 +      if(hostDownloads){
